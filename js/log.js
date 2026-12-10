@@ -19,7 +19,6 @@ function render() {
   const chip = (label, pressed, onclick, fleet) =>
     h('button', { class: 'chip', type: 'button', 'aria-pressed': String(pressed), onclick, style: fleet ? fleetStyle(fleet) : null }, label);
   fill(main, 
-    state.demo ? demoNote() : '',
     status,
     h('section', { class: 'panel' },
       h('div', { class: 'filters' },

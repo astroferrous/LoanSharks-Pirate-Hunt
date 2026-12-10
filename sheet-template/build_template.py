@@ -90,33 +90,57 @@ wb = Workbook()
 # ---------------------------------------------------------------- Read me
 ws = wb.active
 ws.title = "Read me"
+# (text, style): style is "title", "warn", "head" or "" for body text.
 readme = [
-    ("LoanSharks Fleet Royale: event sheet", True),
-    ("", False),
-    ("THIS SPREADSHEET HOLDS EVERY FLEET'S SECRET LAYOUT. Never share it with 'Anyone with the link', and never publish the whole document.", True),
-    ("", False),
-    ("PUBLISH ONLY THESE THREE TABS (File > Share > Publish to web > Published content and settings: untick Entire document, tick only these):", True),
-    ("   Fleets: fleet names, admirals, crews and ammo", False),
-    ("   Bounties: the task list and each fleet's claims", False),
-    ("   Battle Report: every shot and its result, copied safely from the Fire Log", False),
-    ("Tick 'Automatically republish when changes are made'. Then copy one Web page link per tab into js/config.js on the website.", False),
-    ("", False),
-    ("BEFORE THE EVENT", True),
-    ("1. Fleets tab: type the three fleet names, admirals and crews.", False),
-    ("2. Bounties tab: paste your task list (Task, Category, Details, Shots per claim, Limit per fleet, Icon). Icon is the OSRS Wiki image name without .png.", False),
-    ("3. Each admiral sends you their ship layout privately. Enter it on that fleet's tab (Fleet 1, 2, 3): the bow square and heading (Across or Down) for each ship.", False),
-    ("   Every ship's Check must say OK, and the grid on the right shows the layout so you can confirm it with the admiral.", False),
-    ("", False),
-    ("DURING THE EVENT", True),
-    ("Claims: on the Bounties tab, add 1 in a fleet's column each time that fleet completes the task (up to the Limit). Ammo updates on the Fleets tab.", False),
-    ("Shots: on the Fire Log tab, fill one row per shot: Time, Firing fleet, Target fleet, Square (A1 to J10).", False),
-    ("   Check warns about mistakes: firing with no ammo, at its own fleet, at a sunk fleet, or a bad square. Fix the row before the site shows it.", False),
-    ("   Result (HIT, MISS or REPEAT), Sunk ship and Sunk squares fill in automatically, and the Battle Report copies only those safe columns.", False),
-    ("The last fleet with a ship afloat wins.", False),
+    ("LoanSharks Fleet Royale: event host guide", "title"),
+    ("This guide stays in your private sheet. Nothing on this tab is ever published.", ""),
+    ("", ""),
+    ("KEEP THE LAYOUTS SECRET", "head"),
+    ("This spreadsheet holds every fleet's secret layout. Never share it with 'Anyone with the link', and never publish the whole document.", "warn"),
+    ("Green tabs are published. Red tabs stay private.", ""),
+    ("", ""),
+    ("1. FLEETS", "head"),
+    ("Fleets tab: type each fleet's name, its Admiral, and its crew (comma-separated). Ammo earned, shots fired and ammo left fill in automatically.", ""),
+    ("", ""),
+    ("2. TASK LIST (BOUNTIES)", "head"),
+    ("Bounties tab: one row per task. To run a different event, paste in a different list.", ""),
+    ("   Task: the name shown on the site.  Category: groups tasks on the Bounty Board (Raids, Bosses...).  Details: one line on what counts.", ""),
+    ("   Shots: ammo paid each time the task is claimed.  Limit: how many times each fleet can claim it.", ""),
+    ("   Icon: the OSRS Wiki image name without .png (for example Twisted bow). A full image URL also works.", ""),
+    ("The sample list pays exactly 100 shots per fleet. The total at the bottom of this tab (Shots x Limit) helps you balance a new list.", ""),
+    ("", ""),
+    ("3. LAYOUTS", "head"),
+    ("Each Admiral privately sends you their layout. On their fleet's tab (Fleet 1, 2, 3), enter each ship's bow square (its first square, such as C4) and heading (Across or Down).", ""),
+    ("Every ship's Check must say OK: it flags overlaps, ships off the grid and bad squares. The grid on the right previews the layout so you can confirm it with the Admiral.", ""),
+    ("Shots at a fleet are refused until its tab says Fleet ready.", ""),
+    ("", ""),
+    ("4. PUBLISH THE THREE GREEN TABS", "head"),
+    ("File > Share > Publish to web > Published content and settings: untick Entire document, tick only Fleets, Bounties and Battle Report.", ""),
+    ("Tick 'Automatically republish when changes are made'.", ""),
+    ("Under Link, pick each of the three tabs in turn with 'Web page' selected, and copy each link.", ""),
+    ("", ""),
+    ("5. CONNECT THE WEBSITE", "head"),
+    ("In the website repo, open js/config.js and paste the three links into sheets: fleets, bounties and report.", ""),
+    ("In the same file, fill in the event details (dates, buy-in, prizes, submission and firing-order rules) and, if you like, the fleet colours.", ""),
+    ("Until the links are filled in, the site shows a sample battle. Add ?demo=final to the site address to preview a finished war with a winner.", ""),
+    ("Put it online: publish the repo from GitHub Desktop (public), then on GitHub go to Settings > Pages > Deploy from a branch > main, / (root).", ""),
+    ("GitHub Pages can take up to 10 minutes to show code changes (Ctrl+F5 forces a refresh). Sheet changes show within a minute.", ""),
+    ("", ""),
+    ("DURING THE EVENT", "head"),
+    ("Claims: on the Bounties tab, add 1 in a fleet's column each time that fleet completes the task. A count over the Limit turns red.", ""),
+    ("Shots: on the Fire Log tab, fill one row per shot, in the order they're fired: Time, Firing fleet, Target fleet, Square (A1 to J10).", ""),
+    ("   Check flags mistakes: no ammo, firing on its own fleet, a sunk fleet firing or being fired on, a target whose layout has errors, or a bad square.", ""),
+    ("   A flagged row stays off the website until you fix it.", ""),
+    ("   Result (HIT, MISS or REPEAT), Sunk ship and Sunk squares fill in automatically. The Battle Report copies only those safe columns.", ""),
+    ("A repeat shot at the same square spends the ammo and does nothing. When a ship sinks, its squares are revealed. The last fleet afloat wins.", ""),
+    ("", ""),
+    ("CHANGING THE SHIPS OR ADDING A FLEET", "head"),
+    ("The site reads ship names, lengths and pictures from js/config.js. They must match the Fleet tabs.", ""),
+    ("To change the ships or the number of fleets, edit SHIPS or FLEETS at the top of sheet-template/build_template.py and run it (needs: pip install openpyxl) to make a fresh template.", ""),
 ]
-for r, (text, bold) in enumerate(readme, 1):
-    c = ws.cell(r, 1, text)
-    c.font = Font(bold=bold, size=12 if r == 1 else 11, color="7A1F1F" if r == 3 else None)
+styles = {"title": Font(bold=True, size=14), "warn": Font(bold=True, color="7A1F1F"), "head": Font(bold=True, color=NAVY), "": Font()}
+for r, (text, style) in enumerate(readme, 1):
+    ws.cell(r, 1, text).font = styles[style]
 ws.cell(len(readme) + 2, 1, "Ammo on offer per fleet (sum of Shots x Limit):").font = Font(bold=True)
 ws.cell(len(readme) + 2, 2, f"=SUMPRODUCT(Bounties!$D$2:$D${TASK_ROWS},Bounties!$E$2:$E${TASK_ROWS})").font = Font(bold=True)
 widths(ws, {"A": 150, "B": 10})
@@ -216,6 +240,8 @@ names = per_fleet(f"$A${SHIP_TOP}:$A${SHIP_END}")
 lengths = per_fleet(f"$B${SHIP_TOP}:$B${SHIP_END}")
 rows_const = "{" + ";".join(str(i + 1) for i in range(len(SHIPS))) + "}"
 fleet_names = f"Fleets!$A$2:$A${1 + FLEETS}"
+# Each Fleet tab's "Fleet ready" status cell: shots only resolve against a valid layout.
+ready = per_fleet(f"$A${SHIP_END + 2}")
 for r in range(2, LOG_ROWS + 2):
     f = {
         "A": f'=IF(E{r}="","",ROW()-1)',
@@ -233,10 +259,11 @@ for r in range(2, LOG_ROWS + 2):
         "Q": f'=IF(H{r}="",0,1)',
         "I": (f'=IF(H{r}="","",TRIM(' + '&" "&'.join(f"INDEX(CHOOSE(M{r},{layouts}),K{r},{k})" for k in range(1, 6)) + '))'),
         "F": (f'=IF(E{r}="","",IF(C{r}="","Pick the firing fleet",IF(M{r}=0,"Pick the target fleet",'
+              f'IF(CHOOSE(M{r},{ready})<>"Fleet ready","Target fleet\'s layout has errors",'
               f'IF(C{r}=D{r},"A fleet can\'t fire on itself",IF(NOT(N{r}),"Square must be A1 to J10",'
               f'IF(SUMIFS(Q$1:Q{r - 1},D$1:D{r - 1},D{r})>={len(SHIPS)},"Target fleet is already sunk",'
               f'IF(SUMIFS(Q$1:Q{r - 1},D$1:D{r - 1},C{r})>={len(SHIPS)},"Firing fleet is sunk",'
-              f'IF(SUMPRODUCT((C$1:C{r - 1}=C{r})*(G$1:G{r - 1}<>"CHECK"))+1>IFERROR(INDEX(Fleets!$D$2:$D${1 + FLEETS},MATCH(C{r},{fleet_names},0)),0),"Out of ammo","OK"))))))))'),
+              f'IF(SUMPRODUCT((C$1:C{r - 1}=C{r})*(G$1:G{r - 1}<>"CHECK"))+1>IFERROR(INDEX(Fleets!$D$2:$D${1 + FLEETS},MATCH(C{r},{fleet_names},0)),0),"Out of ammo","OK")))))))))'),
     }
     for col, formula in f.items():
         ws[f"{col}{r}"] = formula

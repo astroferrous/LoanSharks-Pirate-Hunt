@@ -72,6 +72,7 @@ main { width: min(1500px, calc(100% - 24px)); margin: 0 auto 40px; }
 }
 .status { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
   color: var(--muted); font-size: 17px; margin: 0 0 14px; }
+.status[hidden] { display: none; }
 .status .error { color: #ff9a85; }
 .status button, .chip {
   font: 700 17px RuneScape, sans-serif; color: var(--text); background: #3a3122; border: 1px solid var(--edge-light);
@@ -79,8 +80,6 @@ main { width: min(1500px, calc(100% - 24px)); margin: 0 auto 40px; }
 }
 .status button:hover, .chip:hover { background: #4a3e2b; }
 .chip[aria-pressed="true"] { color: #10100c; background: var(--gold); border-color: var(--gold); }
-.demo-note { border-left: 4px solid var(--gold-deep); padding: 8px 12px; margin: 0 0 14px; background: rgba(0, 0, 0, .3); font-size: 17px; }
-.demo-note code { font-family: Consolas, monospace; font-size: 14px; color: var(--gold); }
 
 .swatch { display: inline-block; width: 14px; height: 14px; border: 1px solid #000; background: var(--fleet); vertical-align: -1px; }
 .fleet-name { color: var(--fleet); font-weight: 700; }

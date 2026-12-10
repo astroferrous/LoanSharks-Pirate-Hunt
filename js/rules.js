@@ -13,7 +13,6 @@ function render(battle, state) {
   const cells = EVENT.ships.reduce((n, s) => n + s.length, 0);
   const d = EVENT.details;
   fill(main, 
-    state.demo ? demoNote() : '',
     h('div', { class: 'articles' },
       h('section', { class: 'panel' },
         h('h2', {}, img('assets/images/sailing.png'), 'The war'),

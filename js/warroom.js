@@ -20,7 +20,6 @@ function render(battle, state) {
   for (const shot of shots) if (shot.result !== 'REPEAT') latest.set(shot.toFleet, shot.square);
 
   fill(main, 
-    state.demo ? demoNote() : '',
     status,
     winner ? victory(winner, battle) : '',
     h('div', { class: 'scoreline' },

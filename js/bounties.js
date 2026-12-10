@@ -18,7 +18,6 @@ function render(battle, state) {
   }
   const fleetCols = Math.max(240, fleets.length * 120) + 'px';
   fill(main, 
-    state.demo ? demoNote() : '',
     status,
     h('p', { class: 'scoreline' },
       h('span', {}, 'Every bounty pays ammo. ', h('b', {}, ammoOnOffer), ' shots are on offer to each fleet across ',
@@ -30,7 +29,7 @@ function render(battle, state) {
         h('dt', {}, 'Shots fired'), h('dd', {}, fleet.fired),
         h('dt', {}, 'Ammo left'), h('dd', {}, img('assets/images/cannonball.png', '', 'icon'), ' ', fleet.eliminated ? '0 (sunk)' : fleet.ammo),
         h('dt', {}, 'Bounties claimed'), h('dd', {}, tasks.reduce((n, t) => n + t.claims[fleet.index], 0)))))),
-    tasks.length ? '' : h('p', { class: 'panel empty' }, 'No bounties yet. Add the task list to the sheet\'s Bounties tab.'),
+    tasks.length ? '' : h('p', { class: 'panel empty' }, 'No bounties have been posted yet.'),
     [...categories].map(([name, list]) => h('section', { class: 'panel category', style: { '--fleet-cols': fleetCols, '--count': fleets.length } },
       h('h2', {}, name),
       h('div', { class: 'claims-head' }, h('span'), h('span', {}, 'Bounty'), h('span', { style: { 'text-align': 'center' } }, 'Ammo'),

@@ -38,7 +38,7 @@ const DEMO_FLEETS = [
 const DEMO_LAYOUTS = [
   [['B2', 'Across'], ['I3', 'Down'], ['C6', 'Down'], ['E9', 'Across'], ['G6', 'Across']],
   [['A10', 'Across'], ['J2', 'Down'], ['D1', 'Across'], ['B4', 'Down'], ['F5', 'Down']],
-  [['E3', 'Down'], ['A1', 'Across'], ['G8', 'Across'], ['C5', 'Across'], ['I1', 'Across']],
+  [['E3', 'Down'], ['A1', 'Across'], ['G8', 'Across'], ['A6', 'Down'], ['I1', 'Across']],
 ];
 // Claims per task (one list per fleet) for the mid-war and final scenarios.
 const DEMO_CLAIMS = {
@@ -68,7 +68,14 @@ function demoRaw(scenario, seedOverride) {
 
   const fleets = DEMO_FLEETS.map((row, i) => {
     const ships = EVENT.ships.map((ship, s) => ({ name: ship.name, squares: demoSquares(DEMO_LAYOUTS[i][s], ship.length), hits: 0 }));
-    const owner = new Map(ships.flatMap(ship => ship.squares.map(sq => [sq, ship])));
+    // Same rule as the sheet's Check column: ships stay on the chart and never share a square.
+    const owner = new Map();
+    for (const ship of ships) for (const sq of ship.squares) {
+      const c = sq.charCodeAt(0) - 65, r = +sq.slice(1);
+      if (c < 0 || c >= size || r < 1 || r > size) throw Error(`Sample layout: ${row[0]}'s ${ship.name} runs off the chart at ${sq}.`);
+      if (owner.has(sq)) throw Error(`Sample layout: ${row[0]}'s ${ship.name} overlaps the ${owner.get(sq).name} at ${sq}.`);
+      owner.set(sq, ship);
+    }
     const ammo = DEMO_TASKS.reduce((sum, task, t) => sum + task[3] * claims[i][t], 0);
     return { name: row[0], owner, ships, ammo, sunk: 0, taken: new Set(), leads: [] };
   });

@@ -86,11 +86,9 @@ function statusLine(refresh) {
   const line = h('div', { class: 'status' }, text, button);
   line.update = (status, battle) => {
     text.replaceChildren();
-    if (status.demo) {
-      text.append('Sample battle: no sheet connected yet.');
-      button.hidden = true;
-    } else if (status.error) {
-      text.append(h('span', { class: 'error' }, 'Could not read the sheet: ' + status.error + ' '),
+    line.hidden = Boolean(status.demo);
+    if (status.error) {
+      text.append(h('span', { class: 'error' }, 'Couldn\'t load the latest battle news: ' + status.error + ' '),
         status.at ? 'Showing the copy from ' + new Date(status.at).toLocaleString() + '.' : '');
     } else if (status.at) {
       text.append('Sheet checked at ' + new Date(status.at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) +
@@ -99,9 +97,4 @@ function statusLine(refresh) {
     void battle;
   };
   return line;
-}
-function demoNote() {
-  return h('div', { class: 'demo-note' },
-    'This is a ', h('b', {}, 'sample battle'), ' so you can see the site working. Paste the three published sheet links into ',
-    h('code', {}, 'js/config.js'), ' to go live. Add ', h('code', {}, '?demo=final'), ' to the address to preview a finished war.');
 }
