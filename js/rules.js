@@ -1,11 +1,7 @@
 'use strict';
 // Articles of War: the rules, the fleet roster and the event details from js/config.js.
 
-masthead('rules.html');
-const main = $('main');
-let refresh;
-const status = statusLine(() => refresh());
-refresh = watchBattle(render);
+VIEWS.rules = (() => {
 
 function render(battle, state) {
   status.update(state, battle);
@@ -37,7 +33,7 @@ function render(battle, state) {
       h('section', { class: 'panel' },
         h('h2', {}, img('assets/images/cannonball.png'), 'Earning ammo'),
         h('ul', {},
-          h('li', {}, 'Every bounty on the ', h('a', { href: 'bounties.html' }, 'Bounty Board'), ' pays ammo: one cannonball is one shot.'),
+          h('li', {}, 'Every bounty on the ', h('a', { href: '#bounties' }, 'Bounty Board'), ' pays ammo: one cannonball is one shot.'),
           h('li', {}, 'Some bounties pay more than one shot, and many can be claimed several times per fleet, up to their limit.'),
           battle ? h('li', {}, h('b', {}, battle.ammoOnOffer), ' shots are on offer to each fleet.') : '',
           h('li', {}, d.submissions),
@@ -48,7 +44,7 @@ function render(battle, state) {
           h('li', {}, d.orders),
           h('li', {}, 'Each shot names a target fleet and a square, from A1 to J10. Any enemy fleet still afloat can be targeted.'),
           h('li', {}, h('b', {}, 'Hit'), ' or ', h('b', {}, 'miss'), ' is announced for every shot, and the Damage Report on the ',
-            h('a', { href: 'index.html' }, 'War Room'), ' shows it to everyone.'),
+            h('a', { href: '#war-room' }, 'War Room'), ' shows it to everyone.'),
           h('li', {}, 'When a ship sinks, its name and position are revealed.'),
           h('li', {}, 'Firing at a square already shot on that fleet is a ', h('b', {}, 'repeat'), ': the ammo is spent and nothing happens.'),
           h('li', {}, 'A fleet with every ship sunk is out of the war and can no longer fire, whatever ammo it has left.'))),
@@ -67,3 +63,6 @@ function render(battle, state) {
     status,
   );
 }
+
+return { title: 'Articles of War', render };
+})();

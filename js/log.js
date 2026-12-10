@@ -1,12 +1,9 @@
 'use strict';
 // Battle Log: every shot fired, newest first, with fleet filters.
 
-masthead('log.html');
-const main = $('main');
-let refresh, latest = null;
-const filter = { fleet: new URLSearchParams(location.search).get('fleet') || '', side: 'any' };
-const status = statusLine(() => refresh());
-refresh = watchBattle((battle, state) => { latest = [battle, state]; render(); });
+VIEWS.log = (() => {
+let latest = null;
+const filter = { fleet: '', side: 'any' };
 
 function render() {
   const [battle, state] = latest;
@@ -42,3 +39,6 @@ function render() {
         : h('p', { class: 'empty' }, shots.length ? 'No shots match this filter.' : 'No shots fired yet.')),
   );
 }
+
+return { title: 'Battle Log', render: (battle, state) => { latest = [battle, state]; render(); } };
+})();

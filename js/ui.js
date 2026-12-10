@@ -2,6 +2,14 @@
 // Shared page pieces: the masthead, tabs, music, status line and small helpers.
 
 const $ = selector => document.querySelector(selector);
+// The four tabs. Each js/<view>.js file fills in VIEWS[view] with its title and render function.
+const VIEWS = {};
+const TABS = [
+  ['war-room', 'warroom', 'War Room', 'assets/images/ships-wheel.png'],
+  ['bounties', 'bounties', 'Bounty Board', 'assets/images/cannonball.png'],
+  ['log', 'log', 'Battle Log', 'assets/images/sailing-icon.png'],
+  ['rules', 'rules', 'Articles of War', 'assets/images/pirate-hat.png'],
+];
 function h(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(attrs)) {
@@ -36,13 +44,8 @@ function resultText(shot) {
   return h('span', { class: 'result-hit' }, 'Hit');
 }
 
-function masthead(current) {
-  const tabs = [
-    ['index.html', 'War Room', 'assets/images/ships-wheel.png'],
-    ['bounties.html', 'Bounty Board', 'assets/images/cannonball.png'],
-    ['log.html', 'Battle Log', 'assets/images/sailing-icon.png'],
-    ['rules.html', 'Articles of War', 'assets/images/pirate-hat.png'],
-  ];
+// Builds the header, tabs and footer once. The tabs switch views in place, so the music keeps playing.
+function masthead() {
   const music = h('button', { class: 'music', type: 'button' }, 'Play music');
   const header = h('header', { class: 'masthead' },
     img('assets/images/pirate-ship.png', '', 'art left'),
@@ -52,12 +55,13 @@ function masthead(current) {
     img('assets/images/kraken.png', '', 'art'),
     music);
   const nav = h('nav', { class: 'event-tabs', 'aria-label': EVENT.name },
-    tabs.map(([href, label, icon]) => h('a', { href, 'aria-current': href === current ? 'page' : false }, img(icon), label)));
+    TABS.map(([id, , label, icon]) => h('a', { href: '#' + id, 'data-tab': id }, img(icon), label)));
   document.body.prepend(header, nav);
   document.body.append(h('footer', {},
     'Game art by Jagex, images from the ', h('a', { href: 'https://oldschool.runescape.wiki/' }, 'Old School RuneScape Wiki'),
     '. Music: Sea Shanty 2.'));
   setUpMusic(music);
+  return nav;
 }
 
 function setUpMusic(button) {
@@ -66,6 +70,11 @@ function setUpMusic(button) {
   audio.volume = 0.3;
   const key = 'fleet-royale-music';
   const show = () => { button.textContent = audio.paused ? 'Play music' : 'Mute music'; };
+  try {
+    const at = +sessionStorage.getItem(key + '-at');
+    if (at > 0) audio.addEventListener('loadedmetadata', () => { audio.currentTime = at % (audio.duration || Infinity); }, { once: true });
+  } catch {}
+  addEventListener('pagehide', () => { try { sessionStorage.setItem(key + '-at', String(audio.currentTime)); } catch {} });
   button.addEventListener('click', () => {
     if (audio.paused) audio.play().then(show, show); else { audio.pause(); show(); }
     try { localStorage.setItem(key, audio.paused ? 'off' : 'on'); } catch {}

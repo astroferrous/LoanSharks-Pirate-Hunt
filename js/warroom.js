@@ -1,11 +1,7 @@
 'use strict';
 // War Room: every fleet's Damage Report (the incoming fire on its hidden board).
 
-masthead('index.html');
-const main = $('main');
-let refresh;
-const status = statusLine(() => refresh());
-refresh = watchBattle(render);
+VIEWS.warroom = (() => {
 
 function render(battle, state) {
   status.update(state, battle);
@@ -106,7 +102,7 @@ function volleys(shots) {
   return h('section', { class: 'panel volleys' },
     h('h2', {}, 'Latest volleys'),
     recent.length ? h('ul', { class: 'shot-list' }, recent.map(shotLine)) : h('p', { class: 'empty' }, 'No shots fired yet. Earn ammo on the Bounty Board.'),
-    h('p', {}, h('a', { href: 'log.html' }, 'See every shot in the Battle Log')));
+    h('p', {}, h('a', { href: '#log' }, 'See every shot in the Battle Log')));
 }
 function shotLine(shot) {
   return h('li', { style: fleetStyle(shot.fromFleet) },
@@ -115,3 +111,6 @@ function shotLine(shot) {
       shot.sunk ? h('span', { class: 'sank' }, ' · sank the ' + shot.sunk + '!') : ''),
     h('span', { class: 'when' }, shot.time || '#' + shot.number));
 }
+
+return { title: 'War Room', render };
+})();

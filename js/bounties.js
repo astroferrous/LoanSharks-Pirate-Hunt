@@ -1,11 +1,7 @@
 'use strict';
 // Bounty Board: the task list, how much ammo each task pays, and each fleet's claims.
 
-masthead('bounties.html');
-const main = $('main');
-let refresh;
-const status = statusLine(() => refresh());
-refresh = watchBattle(render);
+VIEWS.bounties = (() => {
 
 function render(battle, state) {
   status.update(state, battle);
@@ -53,3 +49,6 @@ function taskRow(task, fleets) {
           : h('span', {}, n ? '+' + n * task.shots + ' ammo' : '—'));
     })));
 }
+
+return { title: 'Bounty Board', render };
+})();
