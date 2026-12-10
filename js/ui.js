@@ -46,7 +46,7 @@ function resultText(shot) {
 
 // Builds the header, tabs and footer once. The tabs switch views in place, so the music keeps playing.
 function masthead() {
-  const music = h('button', { class: 'music', type: 'button' }, 'Play music');
+  const music = h('div', { class: 'music' });
   const header = h('header', { class: 'masthead' },
     img('assets/images/pirate-ship.png', '', 'art left'),
     h('div', { class: 'brand' },
@@ -64,28 +64,38 @@ function masthead() {
   return nav;
 }
 
-function setUpMusic(button) {
+// Music is always off until the visitor clicks Play. While it plays, a slider sets the volume.
+function setUpMusic(box) {
   const audio = new Audio('assets/audio/sea-shanty-2.mp3');
   audio.loop = true;
-  audio.volume = 0.3;
-  const key = 'fleet-royale-music';
-  const show = () => { button.textContent = audio.paused ? 'Play music' : 'Mute music'; };
-  try {
-    const at = +sessionStorage.getItem(key + '-at');
-    if (at > 0) audio.addEventListener('loadedmetadata', () => { audio.currentTime = at % (audio.duration || Infinity); }, { once: true });
-  } catch {}
-  addEventListener('pagehide', () => { try { sessionStorage.setItem(key + '-at', String(audio.currentTime)); } catch {} });
-  button.addEventListener('click', () => {
-    if (audio.paused) audio.play().then(show, show); else { audio.pause(); show(); }
-    try { localStorage.setItem(key, audio.paused ? 'off' : 'on'); } catch {}
+  audio.preload = 'none';
+  const key = 'fleet-royale-volume';
+  let volume = 0.3;
+  try { const saved = parseFloat(localStorage.getItem(key)); if (saved >= 0 && saved <= 1) volume = saved; } catch {}
+  audio.volume = volume;
+
+  const button = h('button', { type: 'button', 'aria-pressed': 'false' }, 'Play music');
+  const slider = h('input', { type: 'range', min: '0', max: '100', step: '1', value: String(Math.round(volume * 100)),
+    'aria-label': 'Music volume', title: 'Volume' });
+  const sliderBox = h('label', { class: 'volume', hidden: true }, img('assets/images/music.png', '', 'icon pixel'), slider);
+  box.append(button, sliderBox);
+
+  const show = () => {
+    const playing = !audio.paused;
+    button.textContent = playing ? 'Stop music' : 'Play music';
+    button.setAttribute('aria-pressed', String(playing));
+    sliderBox.hidden = !playing;
+  };
+  audio.addEventListener('play', show);
+  audio.addEventListener('pause', show);
+  button.addEventListener('click', () => { if (audio.paused) audio.play().catch(show); else audio.pause(); });
+  slider.addEventListener('input', () => {
+    audio.volume = slider.value / 100;
+    slider.style.setProperty('--level', slider.value + '%');
+    try { localStorage.setItem(key, String(audio.volume)); } catch {}
   });
-  // Resume if the visitor had it on; browsers only allow it after their first click.
-  try {
-    if (localStorage.getItem(key) === 'on') {
-      const resume = () => { audio.play().then(show, () => {}); document.removeEventListener('pointerdown', resume); };
-      audio.play().then(show, () => document.addEventListener('pointerdown', resume));
-    }
-  } catch {}
+  slider.style.setProperty('--level', slider.value + '%');
+  try { localStorage.removeItem('fleet-royale-music'); sessionStorage.removeItem('fleet-royale-music-at'); } catch {}
 }
 
 // "Sheet checked at …" line with a Refresh button. Returns the element to place.
