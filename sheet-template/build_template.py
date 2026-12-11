@@ -1,4 +1,4 @@
-"""Build the Fleet Royale Google Sheet template (an .xlsx you import into Google Sheets).
+"""Build the Pirate Hunt Google Sheet template (an .xlsx you import into Google Sheets).
 
 usage: python build_template.py [output.xlsx] [log rows, default 500]
 
@@ -6,9 +6,11 @@ Tabs
   Read me        how to run the event (not published)
   Fleets         fleet names, admirals, crews, ammo          PUBLISH
   Bounties       the task list and each fleet's claims        PUBLISH
-  Battle Report  every shot with its result                   PUBLISH
+  Hunt Report    every shot with its result                   PUBLISH
   Fire Log       where the admin enters shots (does the maths)   PRIVATE
-  Fleet 1..3     each fleet's secret ship layout                 PRIVATE
+  Pirates 1..3   the secret pirate layout each fleet hunts       PRIVATE
+
+Pirate layouts are never stored here: deal them with deal_pirates.py and paste them into your own sheet.
 """
 import sys
 from openpyxl import Workbook
@@ -16,10 +18,10 @@ from openpyxl.formatting.rule import FormulaRule
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.worksheet.datavalidation import DataValidation
 
-OUT = sys.argv[1] if len(sys.argv) > 1 else "fleet-royale-sheet-template.xlsx"
+OUT = sys.argv[1] if len(sys.argv) > 1 else "pirate-hunt-sheet-template.xlsx"
 FLEETS = 3
 SHIPS = [("Pirate ship", 5), ("Charter ship", 4), ("Sloop", 3), ("Skiff", 3), ("Raft", 2)]
-LOG_ROWS = int(sys.argv[2]) if len(sys.argv) > 2 else 500   # shots the Fire Log and Battle Report have room for
+LOG_ROWS = int(sys.argv[2]) if len(sys.argv) > 2 else 500   # shots the Fire Log and Hunt Report have room for
 TASK_ROWS = 300         # tasks the Bounties tab has room for
 SHIP_TOP = 5            # first ship row on a Fleet tab
 SHIP_END = SHIP_TOP + len(SHIPS) - 1
@@ -81,8 +83,8 @@ def square_ok(ref):
 
 
 def per_fleet(template):
-    """CHOOSE(target, 'Fleet 1'!X, 'Fleet 2'!X, ...) so formulas reach the right layout."""
-    return ",".join(f"'Fleet {i}'!{template}" for i in range(1, FLEETS + 1))
+    """CHOOSE(fleet, 'Pirates 1'!X, 'Pirates 2'!X, ...) so formulas reach that fleet's pirate layout."""
+    return ",".join(f"'Pirates {i}'!{template}" for i in range(1, FLEETS + 1))
 
 
 wb = Workbook()
@@ -92,15 +94,19 @@ ws = wb.active
 ws.title = "Read me"
 # (text, style): style is "title", "warn", "head" or "" for body text.
 readme = [
-    ("LoanSharks Fleet Royale: event host guide", "title"),
+    ("LoanSharks Pirate Hunt: event host guide", "title"),
     ("This guide stays in your private sheet. Nothing on this tab is ever published.", ""),
     ("", ""),
-    ("KEEP THE LAYOUTS SECRET", "head"),
-    ("This spreadsheet holds every fleet's secret layout. Never share it with 'Anyone with the link', and never publish the whole document.", "warn"),
+    ("HOW THE HUNT WORKS", "head"),
+    ("Every fleet (team) hunts its own pirate fleet. You, the host, hide a different pirate layout for each fleet, so only you know where the pirates are.", ""),
+    ("Fleets earn ammo from bounties and fire at their own pirate chart. The first fleet to sink all of its pirate ships wins.", ""),
+    ("", ""),
+    ("KEEP THE PIRATE LAYOUTS SECRET", "head"),
+    ("This spreadsheet holds every pirate layout. Never share it with 'Anyone with the link', and never publish the whole document.", "warn"),
     ("Green tabs are published. Red tabs stay private.", ""),
     ("", ""),
     ("1. FLEETS", "head"),
-    ("Fleets tab: type each fleet's name, its Admiral, and its crew (comma-separated). Ammo earned, shots fired and ammo left fill in automatically.", ""),
+    ("Fleets tab: type each fleet's name, its Admiral, and its crew (comma-separated). Ammo, shots fired and pirate ships sunk fill in automatically.", ""),
     ("", ""),
     ("2. TASK LIST (BOUNTIES)", "head"),
     ("Bounties tab: one row per task. To run a different event, paste in a different list.", ""),
@@ -109,34 +115,36 @@ readme = [
     ("   Icon: the OSRS Wiki image name without .png (for example Twisted bow). A full image URL also works.", ""),
     ("The sample list pays exactly 100 shots per fleet. The total at the bottom of this tab (Shots x Limit) helps you balance a new list.", ""),
     ("", ""),
-    ("3. LAYOUTS", "head"),
-    ("Each Admiral privately sends you their layout. On their fleet's tab (Fleet 1, 2, 3), enter each ship's bow square (its first square, such as C4) and heading (Across or Down).", ""),
-    ("Every ship's Check must say OK: it flags overlaps, ships off the grid and bad squares. The grid on the right previews the layout so you can confirm it with the Admiral.", ""),
-    ("Shots at a fleet are refused until its tab says Fleet ready.", ""),
+    ("3. DEAL THE PIRATE LAYOUTS", "head"),
+    ("Run: python sheet-template/deal_pirates.py   It prints a fresh random layout for each fleet. Every run is different and nothing is saved.", ""),
+    ("For each fleet, select Bow square on the first ship row of its Pirates tab (C5) and paste that fleet's five lines: bow squares and headings fill in.", ""),
+    ("You can also place the pirates by hand: enter each ship's bow square (such as C4) and heading (Across or Down).", ""),
+    ("Every ship's Check must say OK: it flags overlaps, ships off the grid and bad squares. The grid on the right previews the layout.", ""),
+    ("Shots are refused until that fleet's Pirates tab says Pirates ready. Once the first shot is fired, never change a layout.", ""),
     ("", ""),
     ("4. PUBLISH THE THREE GREEN TABS", "head"),
-    ("File > Share > Publish to web > Published content and settings: untick Entire document, tick only Fleets, Bounties and Battle Report.", ""),
+    ("File > Share > Publish to web > Published content and settings: untick Entire document, tick only Fleets, Bounties and Hunt Report.", ""),
     ("Tick 'Automatically republish when changes are made'.", ""),
     ("Under Link, pick each of the three tabs in turn with 'Web page' selected, and copy each link.", ""),
     ("", ""),
     ("5. CONNECT THE WEBSITE", "head"),
     ("In the website repo, open js/config.js and paste the three links into sheets: fleets, bounties and report.", ""),
     ("In the same file, fill in the event details (dates, buy-in, prizes, submission and firing-order rules) and, if you like, the fleet colours.", ""),
-    ("Until the links are filled in, the site shows a sample battle. Add ?demo=final to the site address to preview a finished war with a winner.", ""),
+    ("Until the links are filled in, the site shows a sample hunt. Add ?demo=final to the site address to preview a finished hunt with a winner.", ""),
     ("Put it online: publish the repo from GitHub Desktop (public), then on GitHub go to Settings > Pages > Deploy from a branch > main, / (root).", ""),
     ("GitHub Pages can take up to 10 minutes to show code changes (Ctrl+F5 forces a refresh). Sheet changes show within a minute.", ""),
     ("", ""),
     ("DURING THE EVENT", "head"),
     ("Claims: on the Bounties tab, add 1 in a fleet's column each time that fleet completes the task. A count over the Limit turns red.", ""),
-    ("Shots: on the Fire Log tab, fill one row per shot, in the order they're fired: Time, Firing fleet, Target fleet, Square (A1 to J10).", ""),
-    ("   Check flags mistakes: no ammo, firing on its own fleet, a sunk fleet firing or being fired on, a target whose layout has errors, or a bad square.", ""),
-    ("   It also enforces alternating targets: a fleet can't fire at the same enemy twice in a row while another enemy is still afloat.", ""),
+    ("Shots: on the Fire Log tab, fill one row per shot, in the order they're fired: Time, Fleet, Square (A1 to J10). The shot goes at that fleet's own pirates.", ""),
+    ("   Check flags mistakes: no ammo, a pirate layout with errors, a fleet that has already sunk all its pirates, or a bad square.", ""),
     ("   A flagged row stays off the website until you fix it.", ""),
-    ("   Result (HIT, MISS or REPEAT), Sunk ship and Sunk squares fill in automatically. The Battle Report copies only those safe columns.", ""),
-    ("A repeat shot at the same square spends the ammo and does nothing. When a ship sinks, its squares are revealed. The last fleet afloat wins.", ""),
+    ("   Result (HIT, MISS or REPEAT), Sunk ship and Sunk squares fill in automatically. The Hunt Report copies only those safe columns.", ""),
+    ("A repeat shot at the same square spends the ammo and does nothing. When a pirate ship sinks, its squares are revealed on that fleet's chart.", ""),
+    ("The first fleet whose shot sinks its last pirate ship wins. The site ranks the rest by ships sunk, then hits, then fewest shots.", ""),
     ("", ""),
     ("CHANGING THE SHIPS OR ADDING A FLEET", "head"),
-    ("The site reads ship names, lengths and pictures from js/config.js. They must match the Fleet tabs.", ""),
+    ("The site reads ship names, lengths and pictures from js/config.js. They must match the Pirates tabs and deal_pirates.py.", ""),
     ("To change the ships or the number of fleets, edit SHIPS or FLEETS at the top of sheet-template/build_template.py and run it (needs: pip install openpyxl) to make a fresh template.", ""),
 ]
 styles = {"title": Font(bold=True, size=14), "warn": Font(bold=True, color="7A1F1F"), "head": Font(bold=True, color=NAVY), "": Font()}
@@ -148,8 +156,9 @@ widths(ws, {"A": 150, "B": 10})
 
 # ---------------------------------------------------------------- Fleets (published)
 ws = wb.create_sheet("Fleets")
-header(ws, 1, ["Fleet", "Admiral", "Crew", "Ammo earned", "Shots fired", "Ammo left"])
+header(ws, 1, ["Fleet", "Admiral", "Crew", "Ammo earned", "Shots fired", "Ammo left", "Pirate ships sunk"])
 fleet_cols = [chr(ord("G") + i) for i in range(FLEETS)]   # fleet claim columns on Bounties
+log = lambda col: f"'Fire Log'!${col}$2:${col}${LOG_ROWS + 1}"
 for i in range(FLEETS):
     r = 2 + i
     ws.cell(r, 1, f"Fleet {chr(65 + i)}")
@@ -157,12 +166,13 @@ for i in range(FLEETS):
     ws.cell(r, 3, "")
     col = fleet_cols[i]
     ws.cell(r, 4, f"=SUMPRODUCT(Bounties!$D$2:$D${TASK_ROWS},Bounties!{col}$2:{col}${TASK_ROWS})")
-    ws.cell(r, 5, f"=SUMPRODUCT(('Fire Log'!$C$2:$C${LOG_ROWS + 1}=A{r})*('Fire Log'!$G$2:$G${LOG_ROWS + 1}<>\"CHECK\")*('Fire Log'!$G$2:$G${LOG_ROWS + 1}<>\"\"))")
+    ws.cell(r, 5, f"=SUMPRODUCT(({log('C')}=A{r})*({log('F')}<>\"CHECK\")*({log('F')}<>\"\"))")
     ws.cell(r, 6, f"=D{r}-E{r}")
-    for c in range(1, 7):
+    ws.cell(r, 7, f"=SUMIFS({log('P')},{log('C')},A{r})")
+    for c in range(1, 8):
         ws.cell(r, c).border = box
         ws.cell(r, c).alignment = wrap
-widths(ws, {"A": 24, "B": 18, "C": 60, "D": 13, "E": 12, "F": 11})
+widths(ws, {"A": 24, "B": 18, "C": 60, "D": 13, "E": 12, "F": 11, "G": 12})
 ws.freeze_panes = "A2"
 
 # ---------------------------------------------------------------- Bounties (published)
@@ -179,15 +189,17 @@ ws.conditional_formatting.add(f"G2:{fleet_cols[-1]}{TASK_ROWS}", FormulaRule(for
 widths(ws, {"A": 22, "B": 18, "C": 56, "D": 7, "E": 7, "F": 30, **{c: 16 for c in fleet_cols}})
 ws.freeze_panes = "A2"
 
-# ---------------------------------------------------------------- Fleet layouts (private)
+
+# ---------------------------------------------------------------- Pirate layouts (private, one per fleet)
 for f in range(1, FLEETS + 1):
-    ws = wb.create_sheet(f"Fleet {f}")
-    ws["A1"] = f"Fleet {f} layout: PRIVATE. Never publish this tab."
+    ws = wb.create_sheet(f"Pirates {f}")
+    ws["A1"] = f"Pirates {f}: the pirate fleet that fleet {f} hunts. PRIVATE. Never publish this tab."
     ws["A1"].font = Font(bold=True, size=13, color="7A1F1F")
-    ws["A2"] = "Fleet:"
+    ws["A2"] = "Hunted by:"
     ws["B2"] = f"=Fleets!A{1 + f}"
     ws["B2"].font = Font(bold=True)
-    ws["A3"] = "Bow = the ship's first square. Across runs to the right (B3, C3, D3...), Down runs downward (B3, B4, B5...)."
+    ws["A3"] = ("Paste a layout from deal_pirates.py into C5, or place ships by hand. Bow = the ship's first square. "
+                "Across runs to the right (B3, C3, D3...), Down runs downward (B3, B4, B5...).")
     ws["A3"].font = Font(italic=True)
     header(ws, 4, ["Ship", "Length", "Bow square", "Heading", "Square 1", "Square 2", "Square 3", "Square 4", "Square 5", "Check"])
     ws.cell(4, 11, "Bow (clean)").font = Font(color="999999")
@@ -207,11 +219,11 @@ for f in range(1, FLEETS + 1):
         for c in range(1, 11):
             ws.cell(r, c).border = box
     status_row = SHIP_END + 2
-    ws.cell(status_row, 1, f'=IF(COUNTIF(J{SHIP_TOP}:J{SHIP_END},"OK")={len(SHIPS)},"Fleet ready","Fix the ships above")').font = Font(bold=True, size=12)
+    ws.cell(status_row, 1, f'=IF(COUNTIF(J{SHIP_TOP}:J{SHIP_END},"OK")={len(SHIPS)},"Pirates ready","Fix the ships above")').font = Font(bold=True, size=12)
     heading = DataValidation(type="list", formula1='"Across,Down"', allow_blank=True)
     ws.add_data_validation(heading)
     heading.add(f"D{SHIP_TOP}:D{SHIP_END}")
-    # Grid preview: columns M..V are A..J, rows 5..14 are 1..10.
+    # Grid preview: columns N..W are A..J, rows 5..14 are 1..10.
     ws.cell(4, 13, "Preview").font = Font(bold=True)
     for k in range(10):
         ws.cell(4, 14 + k, chr(65 + k)).font = Font(bold=True)
@@ -230,82 +242,73 @@ for f in range(1, FLEETS + 1):
                 **{chr(78 + j): 4.5 for j in range(10)}})
 
 # ---------------------------------------------------------------- Fire Log (private)
+# Every shot goes at the firing fleet's own pirates, so the fleet picks the layout.
 ws = wb.create_sheet("Fire Log")
-labels = ["#", "Time", "Firing fleet", "Target fleet", "Square", "Check", "Result", "Sunk ship", "Sunk squares",
-          "Ship", "Ship row", "Square (clean)", "Target #", "Valid square", "Times fired here", "Ship length", "Sinks",
-          "Last shot row", "Last target", "Other targets afloat"]
+labels = ["#", "Time", "Fleet", "Square", "Check", "Result", "Sunk ship", "Sunk squares",
+          "Ship", "Ship row", "Square (clean)", "Fleet #", "Valid square", "Times fired here", "Ship length", "Sinks"]
 header(ws, 1, labels)
-for c in range(10, len(labels) + 1):
+for c in range(9, len(labels) + 1):
     ws.cell(1, c).fill = PatternFill("solid", fgColor="667788")
 layouts = per_fleet(f"$E${SHIP_TOP}:$I${SHIP_END}")
 names = per_fleet(f"$A${SHIP_TOP}:$A${SHIP_END}")
 lengths = per_fleet(f"$B${SHIP_TOP}:$B${SHIP_END}")
 rows_const = "{" + ";".join(str(i + 1) for i in range(len(SHIPS))) + "}"
 fleet_names = f"Fleets!$A$2:$A${1 + FLEETS}"
-# Each Fleet tab's "Fleet ready" status cell: shots only resolve against a valid layout.
+# Each Pirates tab's status cell: shots only resolve against a valid layout.
 ready = per_fleet(f"$A${SHIP_END + 2}")
 for r in range(2, LOG_ROWS + 2):
     f = {
-        "A": f'=IF(E{r}="","",ROW()-1)',
-        "L": f'=IF(E{r}="","",UPPER(SUBSTITUTE(E{r}," ","")))',
-        "M": f'=IF(D{r}="",0,IFERROR(MATCH(D{r},{fleet_names},0),0))',
-        "N": f'=IF(L{r}="",FALSE,{square_ok(f"L{r}")})',
-        # Earlier shots at this square of this fleet (rows still marked CHECK don't count), plus this one.
-        "O": f'=IF(L{r}="",0,SUMPRODUCT((D$1:D{r - 1}=D{r})*(L$1:L{r - 1}=L{r})*(G$1:G{r - 1}<>"CHECK"))+1)',
-        "K": f'=IF(OR(M{r}=0,NOT(N{r})),0,SUMPRODUCT((CHOOSE(M{r},{layouts})=L{r})*{rows_const}))',
-        "J": f'=IF(K{r}=0,"",INDEX(CHOOSE(M{r},{names}),K{r}))',
-        "P": f'=IF(K{r}=0,0,INDEX(CHOOSE(M{r},{lengths}),K{r}))',
-        # Anything Check flags stays CHECK (and off the Battle Report) until the row is fixed.
-        "G": f'=IF(E{r}="","",IF(F{r}<>"OK","CHECK",IF(O{r}>1,"REPEAT",IF(K{r}>0,"HIT","MISS"))))',
-        "H": f'=IF(G{r}<>"HIT","",IF(COUNTIFS(D$2:D{r},D{r},J$2:J{r},J{r},G$2:G{r},"HIT")=P{r},J{r},""))',
-        "Q": f'=IF(H{r}="",0,1)',
-        # Alternate targets: the firing fleet's previous logged shot (CHECK rows don't count) and where it went.
-        "R": f'=IF(C{r}="",0,SUMPRODUCT(MAX((C$1:C{r - 1}=C{r})*(G$1:G{r - 1}<>"CHECK")*(G$1:G{r - 1}<>"")*ROW(C$1:C{r - 1}))))',
-        "S": f'=IF(R{r}=0,"",INDEX(D$1:D{r - 1},R{r}))',
-        # Enemies other than this target that are still afloat: while there are any, the target must change.
-        "T": "=" + "+".join(
-            f'(Fleets!$A${1 + i}<>"")*(Fleets!$A${1 + i}<>C{r})*(Fleets!$A${1 + i}<>D{r})'
-            f'*(SUMIFS(Q$1:Q{r - 1},D$1:D{r - 1},Fleets!$A${1 + i})<{len(SHIPS)})' for i in range(1, FLEETS + 1)),
-        "I": (f'=IF(H{r}="","",TRIM(' + '&" "&'.join(f"INDEX(CHOOSE(M{r},{layouts}),K{r},{k})" for k in range(1, 6)) + '))'),
-        "F": (f'=IF(E{r}="","",IF(C{r}="","Pick the firing fleet",IF(M{r}=0,"Pick the target fleet",'
-              f'IF(CHOOSE(M{r},{ready})<>"Fleet ready","Target fleet\'s layout has errors",'
-              f'IF(C{r}=D{r},"A fleet can\'t fire on itself",IF(NOT(N{r}),"Square must be A1 to J10",'
-              f'IF(SUMIFS(Q$1:Q{r - 1},D$1:D{r - 1},D{r})>={len(SHIPS)},"Target fleet is already sunk",'
-              f'IF(SUMIFS(Q$1:Q{r - 1},D$1:D{r - 1},C{r})>={len(SHIPS)},"Firing fleet is sunk",'
-              f'IF(AND(S{r}=D{r},T{r}>0),"Alternate targets: last shot was at "&S{r},'
-              f'IF(SUMPRODUCT((C$1:C{r - 1}=C{r})*(G$1:G{r - 1}<>"CHECK"))+1>IFERROR(INDEX(Fleets!$D$2:$D${1 + FLEETS},MATCH(C{r},{fleet_names},0)),0),"Out of ammo","OK"))))))))))'),
+        "A": f'=IF(D{r}="","",ROW()-1)',
+        "K": f'=IF(D{r}="","",UPPER(SUBSTITUTE(D{r}," ","")))',
+        "L": f'=IF(C{r}="",0,IFERROR(MATCH(C{r},{fleet_names},0),0))',
+        "M": f'=IF(K{r}="",FALSE,{square_ok(f"K{r}")})',
+        # Earlier shots by this fleet at this square (rows still marked CHECK don't count), plus this one.
+        "N": f'=IF(K{r}="",0,SUMPRODUCT((C$1:C{r - 1}=C{r})*(K$1:K{r - 1}=K{r})*(F$1:F{r - 1}<>"CHECK"))+1)',
+        "J": f'=IF(OR(L{r}=0,NOT(M{r})),0,SUMPRODUCT((CHOOSE(L{r},{layouts})=K{r})*{rows_const}))',
+        "I": f'=IF(J{r}=0,"",INDEX(CHOOSE(L{r},{names}),J{r}))',
+        "O": f'=IF(J{r}=0,0,INDEX(CHOOSE(L{r},{lengths}),J{r}))',
+        # Anything Check flags stays CHECK (and off the Hunt Report) until the row is fixed.
+        "F": f'=IF(D{r}="","",IF(E{r}<>"OK","CHECK",IF(N{r}>1,"REPEAT",IF(J{r}>0,"HIT","MISS"))))',
+        "G": f'=IF(F{r}<>"HIT","",IF(COUNTIFS(C$2:C{r},C{r},I$2:I{r},I{r},F$2:F{r},"HIT")=O{r},I{r},""))',
+        "P": f'=IF(G{r}="",0,1)',
+        "H": (f'=IF(G{r}="","",TRIM(' + '&" "&'.join(f"INDEX(CHOOSE(L{r},{layouts}),J{r},{k})" for k in range(1, 6)) + '))'),
+        "E": (f'=IF(D{r}="","",IF(C{r}="","Pick the fleet",IF(L{r}=0,"Pick the fleet",'
+              f'IF(CHOOSE(L{r},{ready})<>"Pirates ready","This fleet\'s pirate layout has errors",'
+              f'IF(NOT(M{r}),"Square must be A1 to J10",'
+              f'IF(SUMIFS(P$1:P{r - 1},C$1:C{r - 1},C{r})>={len(SHIPS)},"Pirates already sunk",'
+              f'IF(SUMPRODUCT((C$1:C{r - 1}=C{r})*(F$1:F{r - 1}<>"CHECK"))+1>IFERROR(INDEX(Fleets!$D$2:$D${1 + FLEETS},MATCH(C{r},{fleet_names},0)),0),"Out of ammo","OK")))))))'),
     }
     for col, formula in f.items():
         ws[f"{col}{r}"] = formula
     ws[f"B{r}"].number_format = "mmm d, h:mm am/pm"
 fleet_list = DataValidation(type="list", formula1=f"={fleet_names}", allow_blank=True)
 ws.add_data_validation(fleet_list)
-fleet_list.add(f"C2:D{LOG_ROWS + 1}")
-ws.conditional_formatting.add(f"F2:F{LOG_ROWS + 1}", FormulaRule(formula=['AND(F2<>"",F2<>"OK")'], fill=warn_fill, font=Font(color="FFFFFF", bold=True)))
-widths(ws, {"A": 5, "B": 17, "C": 20, "D": 20, "E": 8, "F": 34, "G": 9, "H": 14, "I": 22,
-            **{c: 11 for c in "JKLMNOPQRST"}})
-for c in "JKLMNOPQRST":
+fleet_list.add(f"C2:C{LOG_ROWS + 1}")
+ws.conditional_formatting.add(f"E2:E{LOG_ROWS + 1}", FormulaRule(formula=['AND(E2<>"",E2<>"OK")'], fill=warn_fill, font=Font(color="FFFFFF", bold=True)))
+widths(ws, {"A": 5, "B": 17, "C": 20, "D": 8, "E": 30, "F": 9, "G": 14, "H": 22,
+            **{c: 11 for c in "IJKLMNOP"}})
+for c in "IJKLMNOP":
     ws.column_dimensions[c].outlineLevel = 1
 ws.freeze_panes = "A2"
 
-# ---------------------------------------------------------------- Battle Report (published, safe columns only)
-ws = wb.create_sheet("Battle Report")
-header(ws, 1, ["#", "Time", "Firing fleet", "Target fleet", "Square", "Result", "Sunk ship", "Sunk squares"])
-source = {"A": "A", "B": "B", "C": "C", "D": "D", "E": "L", "F": "G", "G": "H", "H": "I"}
+# ---------------------------------------------------------------- Hunt Report (published, safe columns only)
+ws = wb.create_sheet("Hunt Report")
+header(ws, 1, ["#", "Time", "Fleet", "Square", "Result", "Sunk ship", "Sunk squares"])
+source = {"A": "A", "B": "B", "C": "C", "D": "K", "E": "F", "F": "G", "G": "H"}
 for r in range(2, LOG_ROWS + 2):
     for col, src in source.items():
-        ws[f"{col}{r}"] = f"=IF('Fire Log'!$E{r}=\"\",\"\",'Fire Log'!{src}{r})"
+        ws[f"{col}{r}"] = f"=IF('Fire Log'!$D{r}=\"\",\"\",'Fire Log'!{src}{r})"
     ws[f"B{r}"].number_format = "mmm d, h:mm am/pm"
-widths(ws, {"A": 5, "B": 17, "C": 20, "D": 20, "E": 8, "F": 9, "G": 14, "H": 22})
+widths(ws, {"A": 5, "B": 17, "C": 20, "D": 8, "E": 9, "F": 14, "G": 22})
 ws.freeze_panes = "A2"
 
-order = ["Read me", "Fleets", "Bounties", "Battle Report", "Fire Log"] + [f"Fleet {i}" for i in range(1, FLEETS + 1)]
+order = ["Read me", "Fleets", "Bounties", "Hunt Report", "Fire Log"] + [f"Pirates {i}" for i in range(1, FLEETS + 1)]
 wb._sheets = [wb[name] for name in order]
 
 # Tab colours: green = publish, red = private.
-for name in ("Fleets", "Bounties", "Battle Report"):
+for name in ("Fleets", "Bounties", "Hunt Report"):
     wb[name].sheet_properties.tabColor = "2E7D32"
-for name in ["Fire Log"] + [f"Fleet {i}" for i in range(1, FLEETS + 1)]:
+for name in ["Fire Log"] + [f"Pirates {i}" for i in range(1, FLEETS + 1)]:
     wb[name].sheet_properties.tabColor = "B71C1C"
 
 wb.save(OUT)

@@ -1,6 +1,6 @@
 'use strict';
-// One page, four tabs: the War Room, Bounty Board, Battle Log and Articles of War.
-// Switching tabs only swaps the view, so the music and the loaded battle carry on.
+// One page, four tabs: the Chart Room, Bounty Board, Hunt Log and Hunter's Code.
+// Switching tabs only swaps the view, so the music and the loaded hunt carry on.
 
 const nav = masthead();
 const main = $('main');

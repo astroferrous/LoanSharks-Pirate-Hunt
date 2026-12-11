@@ -1,9 +1,9 @@
 'use strict';
-// Reads the three published tabs (Fleets, Bounties, Battle Report) and builds the battle state.
-// With no sheet links in js/config.js, it uses the sample battle from js/demo.js instead.
+// Reads the three published tabs (Fleets, Bounties, Hunt Report) and builds the hunt state.
+// With no sheet links in js/config.js, it uses the sample hunt from js/demo.js instead.
 
 const LIVE = Object.values(EVENT.sheets).every(Boolean);
-const CACHE_KEY = 'fleet-royale-v1:' + Object.values(EVENT.sheets).join('|');
+const CACHE_KEY = 'pirate-hunt-v1:' + Object.values(EVENT.sheets).join('|');
 const norm = value => String(value ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const RESULTS = new Set(['HIT', 'MISS', 'REPEAT']);
 
@@ -75,7 +75,7 @@ function parseBounties(rows, fleets) {
   return tasks;
 }
 function parseReport(rows) {
-  const h = findHeader(rows, ['firingfleet', 'targetfleet', 'square', 'result'], 'Battle Report');
+  const h = findHeader(rows, ['fleet', 'square', 'result'], 'Hunt Report');
   const shots = [];
   for (const row of rows.slice(h.index + 1)) {
     const result = (row[h.col('result')] || '').trim().toUpperCase();
@@ -83,8 +83,7 @@ function parseReport(rows) {
     shots.push({
       number: +row[h.col('')] || shots.length + 1,
       time: row[h.col('time')] || '',
-      from: row[h.col('firingfleet')].trim(),
-      to: row[h.col('targetfleet')].trim(),
+      from: row[h.col('fleet')].trim(),
       square: row[h.col('square')].trim().toUpperCase(),
       result,
       sunk: row[h.col('sunkship')]?.trim() || '',
@@ -94,7 +93,8 @@ function parseReport(rows) {
   return shots;
 }
 
-// ---------------------------------------------------------------- the battle
+// ---------------------------------------------------------------- the hunt
+// Every fleet hunts its own pirate fleet, so each shot lands on the firing fleet's own pirate chart.
 function buildBattle(raw) {
   const fleets = parseFleets(raw.fleets);
   const tasks = parseBounties(raw.bounties, fleets);
@@ -105,31 +105,37 @@ function buildBattle(raw) {
     colour: EVENT.colours[i % EVENT.colours.length],
     earned: tasks.reduce((sum, t) => sum + t.shots * t.claims[i], 0),
     fired: 0,
-    incoming: new Map(),   // square -> shot
-    sunk: [],              // { ship, squares, shot }
-    hitsTaken: 0,
+    chart: new Map(),      // square -> shot on this fleet's pirate chart
+    sunk: [],              // pirate ships sunk: { ship, squares, shot }
+    hits: 0,
   }));
-  for (const shot of shots) {
-    const from = byName.get(norm(shot.from)), to = byName.get(norm(shot.to));
-    if (from === undefined || to === undefined) continue;
-    shot.fromFleet = fleets[from];
-    shot.toFleet = fleets[to];
-    shot.fromFleet.fired++;
-    if (shot.result !== 'REPEAT') shot.toFleet.incoming.set(shot.square, shot);
-    if (shot.result === 'HIT') shot.toFleet.hitsTaken++;
-    if (shot.sunk) shot.toFleet.sunk.push({ ship: shot.sunk, squares: shot.sunkSquares, shot });
-  }
   const shipCount = EVENT.ships.length;
+  const finishers = [];
+  for (const shot of shots) {
+    const from = byName.get(norm(shot.from));
+    if (from === undefined) continue;
+    const fleet = fleets[from];
+    if (fleet.finishedBy) continue;   // the sheet refuses these; ignore any that slip through
+    shot.fleet = fleet;
+    fleet.fired++;
+    if (shot.result !== 'REPEAT') fleet.chart.set(shot.square, shot);
+    if (shot.result === 'HIT') fleet.hits++;
+    if (shot.sunk) fleet.sunk.push({ ship: shot.sunk, squares: shot.sunkSquares, shot });
+    if (fleet.sunk.length >= shipCount) { fleet.finishedBy = shot; finishers.push(fleet); }
+  }
   for (const fleet of fleets) {
     fleet.ammo = fleet.earned - fleet.fired;
-    fleet.afloat = shipCount - fleet.sunk.length;
-    fleet.eliminated = fleet.sunk.length >= shipCount;
-    fleet.eliminatedBy = fleet.eliminated ? fleet.sunk[shipCount - 1].shot : null;
+    fleet.finished = Boolean(fleet.finishedBy);
   }
-  const alive = fleets.filter(f => !f.eliminated);
+  // Finishers in the order they sank their last pirate, then everyone else by ships sunk, hits and fewest shots.
+  const hunting = fleets.filter(f => !f.finished)
+    .sort((a, b) => b.sunk.length - a.sunk.length || b.hits - a.hits || a.fired - b.fired);
+  const standings = [...finishers, ...hunting];
+  standings.forEach((fleet, i) => { fleet.place = i + 1; });
   return {
-    fleets, tasks, shots,
-    winner: alive.length === 1 && shots.length ? alive[0] : null,
+    fleets, tasks, standings,
+    shots: shots.filter(s => s.fleet),
+    winner: finishers[0] || null,
     ammoOnOffer: tasks.reduce((sum, t) => sum + t.shots * t.limit, 0),
   };
 }

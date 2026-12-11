@@ -1,5 +1,5 @@
 'use strict';
-// Articles of War: the rules, the fleet roster and the event details from js/config.js.
+// Hunter's Code: the rules, the fleet roster and the event details from js/config.js.
 
 VIEWS.rules = (() => {
 
@@ -8,24 +8,23 @@ function render(battle, state) {
   const fleets = battle?.fleets || [];
   const cells = EVENT.ships.reduce((n, s) => n + s.length, 0);
   const d = EVENT.details;
-  fill(main, 
+  fill(main,
     h('div', { class: 'articles' },
       h('section', { class: 'panel' },
-        h('h2', {}, img('assets/images/sailing.png'), 'The war'),
-        h('p', {}, fleets.length || 'Three', ' fleets each hide five ships on a secret ', EVENT.gridSize + '×' + EVENT.gridSize,
-          ' chart. Complete bounties to earn ammo, then fire on enemy fleets one square at a time. ',
-          h('b', {}, 'The last fleet with a ship afloat wins.')),
-        h('p', {}, 'There is no end date: the war lasts until only one fleet remains.')),
+        h('h2', {}, img('assets/images/sailing.png'), 'The hunt'),
+        h('p', {}, fleets.length || 'Three', ' fleets race to sink a pirate fleet hidden on a secret ', EVENT.gridSize + '×' + EVENT.gridSize,
+          ' chart. Complete bounties to earn ammo, then fire at your pirates one square at a time. ',
+          h('b', {}, 'The first fleet to sink every pirate ship wins.')),
+        h('p', {}, 'Every fleet hunts its own pirates. The event host deals each fleet a different random layout and is the only one who knows where any pirate ship sits, so no fleet can help or hinder another.')),
       h('section', { class: 'panel' },
         h('h2', {}, img('assets/images/pirate-hat.png'), 'Admirals'),
         h('ul', {},
           h('li', {}, 'Each fleet has an ', h('b', {}, 'Admiral'), ' who leads the crew and gives the firing orders.'),
-          h('li', {}, 'Before the war, the Admiral secretly sends the event host their fleet\'s layout: where each ship sits and which way it points.'),
-          h('li', {}, 'Ships run in a straight line across or down, must stay on the chart, and can\'t overlap. They may touch.'),
-          h('li', {}, 'Once the first shot is fired, layouts are locked.'))),
+          h('li', {}, 'The host deals the pirate layouts before the hunt. Once the first shot is fired, they never change.'),
+          h('li', {}, 'Pirate ships run in a straight line across or down, stay on the chart, and never overlap. They may touch.'))),
       h('section', { class: 'panel wide' },
-        h('h2', {}, img('assets/images/ships-wheel.png'), 'Every fleet\'s ships'),
-        h('p', {}, EVENT.ships.length + ' ships covering ' + cells + ' squares. A ship sinks once every one of its squares is hit.'),
+        h('h2', {}, img('assets/images/ships-wheel.png'), 'The pirate fleet'),
+        h('p', {}, 'Every fleet hunts the same ' + EVENT.ships.length + ' pirate ships covering ' + cells + ' squares, placed differently on each chart. A ship sinks once every one of its squares is hit.'),
         h('div', { class: 'roster' }, EVENT.ships.map(ship => h('figure', {},
           img(ship.image, ship.name),
           h('figcaption', {}, h('b', {}, ship.name), ship.length + ' squares',
@@ -42,13 +41,17 @@ function render(battle, state) {
         h('h2', {}, img('assets/images/hit.png', '', 'pixel'), 'Firing'),
         h('ul', {},
           h('li', {}, d.orders),
-          h('li', {}, 'Each shot names a target fleet and a square, from A1 to J10. Any enemy fleet still afloat can be targeted.'),
-          h('li', {}, h('b', {}, 'Alternate targets:'), ' a fleet can\'t fire at the same enemy twice in a row. Once only one enemy is left afloat, every shot goes to it.'),
-          h('li', {}, h('b', {}, 'Hit'), ' or ', h('b', {}, 'miss'), ' is announced for every shot, and the Damage Report on the ',
-            h('a', { href: '#war-room' }, 'War Room'), ' shows it to everyone.'),
-          h('li', {}, 'When a ship sinks, its name and position are revealed.'),
-          h('li', {}, 'Firing at a square already shot on that fleet is a ', h('b', {}, 'repeat'), ': the ammo is spent and nothing happens.'),
-          h('li', {}, 'A fleet with every ship sunk is out of the war and can no longer fire, whatever ammo it has left.'))),
+          h('li', {}, 'Each shot names a square on your own pirate chart, from A1 to J10.'),
+          h('li', {}, h('b', {}, 'Hit'), ' or ', h('b', {}, 'miss'), ' is announced for every shot, and every fleet\'s pirate chart on the ',
+            h('a', { href: '#chart-room' }, 'Chart Room'), ' is public. The layouts all differ, so another fleet\'s chart tells you nothing about yours.'),
+          h('li', {}, 'When a pirate ship sinks, its name and position are revealed.'),
+          h('li', {}, 'Firing at a square you\'ve already shot is a ', h('b', {}, 'repeat'), ': the ammo is spent and nothing happens.'))),
+      h('section', { class: 'panel' },
+        h('h2', {}, img('assets/images/wreck.png'), 'Winning'),
+        h('ul', {},
+          h('li', {}, 'The first fleet whose shot sinks its last pirate ship wins. Shots count in the order they\'re logged.'),
+          h('li', {}, 'The next fleets to finish take the places behind it.'),
+          h('li', {}, 'At the end of the event, fleets still hunting are ranked by pirate ships sunk, then hits, then fewest shots.'))),
       h('section', { class: 'panel' },
         h('h2', {}, img('assets/images/ship-in-a-bottle.png'), 'Event details'),
         h('dl', { class: 'facts' },
@@ -65,5 +68,5 @@ function render(battle, state) {
   );
 }
 
-return { title: 'Articles of War', render };
+return { title: 'Hunter\'s Code', render };
 })();

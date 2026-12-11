@@ -96,7 +96,7 @@ main { width: min(1500px, calc(100% - 24px)); margin: 0 auto 40px; }
 .fleet-name { color: var(--fleet); font-weight: 700; }
 .icon { width: 1.1em; height: 1.1em; object-fit: contain; vertical-align: -.18em; }
 
-/* ------------------------------------------------------------ war room */
+/* ------------------------------------------------------------ chart room */
 .scoreline { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 26px; margin: 0 0 16px; font-size: 21px; }
 .scoreline b { color: var(--gold); }
 .victory {
@@ -105,6 +105,21 @@ main { width: min(1500px, calc(100% - 24px)); margin: 0 auto 40px; }
 .victory img { width: 140px; }
 .victory h2 { font-size: 40px; color: var(--fleet); text-shadow: 2px 2px 0 #000; }
 .victory p { margin: 6px 0 0; font-size: 20px; }
+
+.standings { margin: 0 0 16px; }
+.standings h2 { font-size: 26px; margin-bottom: 8px; }
+.standings ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.standings li { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto minmax(0, 1.2fr); align-items: center; gap: 12px;
+  padding: 6px 10px; background: rgba(0, 0, 0, .25); border-left: 4px solid var(--fleet); font-size: 19px; }
+.standings li.finished { background: rgba(255, 207, 96, .12); }
+.standings .place { font: 700 22px RuneScape, sans-serif; color: var(--gold); }
+.standings .progress { display: flex; gap: 3px; }
+.standings .progress i { width: 16px; height: 16px; background: #1b160f; border: 1px solid var(--edge-light); }
+.standings .progress i.on { background: var(--hit); border-color: #000; }
+.standings .detail { color: var(--muted); font-size: 17px; text-align: right; }
+.standings .note { margin: 8px 0 0; color: var(--muted); font-size: 16px; }
+@media (max-width: 640px) { .standings li { grid-template-columns: 40px minmax(0, 1fr) auto; } .standings .detail { grid-column: 2 / -1; text-align: left; } }
+.sunk-overlay.done b { color: var(--gold); }
 
 .fleets { display: grid; grid-template-columns: repeat(var(--count, 3), minmax(0, 1fr)); gap: 16px; align-items: start; }
 @media (max-width: 1180px) { .fleets { grid-template-columns: minmax(0, 560px); justify-content: center; } }
@@ -214,7 +229,7 @@ main { width: min(1500px, calc(100% - 24px)); margin: 0 auto 40px; }
   .claims-head .claims { display: none; }
 }
 
-/* ------------------------------------------------------------ battle log */
+/* ------------------------------------------------------------ hunt log */
 .filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 12px; }
 .filters span { color: var(--muted); margin-right: 4px; }
 table.log { width: 100%; border-collapse: collapse; font-size: 18px; }
@@ -226,7 +241,7 @@ table.log td img { width: 20px; height: 20px; vertical-align: -4px; margin-right
 .log-wrap { overflow-x: auto; }
 .empty { text-align: center; color: var(--muted); padding: 24px; }
 
-/* ------------------------------------------------------------ articles of war */
+/* ------------------------------------------------------------ hunter's code */
 .articles { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
 .articles h2 { font-size: 26px; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
 .articles h2 img { width: 26px; height: 26px; object-fit: contain; }

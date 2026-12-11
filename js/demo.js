@@ -1,7 +1,7 @@
 'use strict';
-// A sample battle, used until the sheet links are filled in js/config.js.
+// A sample hunt, used until the sheet links are filled in js/config.js.
 // It produces the same rows the three published tabs would, so the whole site runs on it.
-// Add ?demo=final to the address to see a finished war.
+// Add ?demo=final to the address to see a finished hunt.
 
 const DEMO_TASKS = [
   ['CoX purple', 'Raids', 'Any unique from Chambers of Xeric.', 3, 3, 'Dexterous prayer scroll'],
@@ -34,13 +34,13 @@ const DEMO_FLEETS = [
   ['Port Sarim Privateers', 'Captain Tock', 'Bill Teach, Ali the Barman, Ambassador Alvijar, Gerrant'],
   ['Barracuda Squadron', 'Captain Ninto', 'Trader Stan, Klarense, Wydin, Ned, Captain Shanks'],
 ];
-// Each fleet's secret layout: [bow, heading] for every ship in EVENT.ships order.
+// The pirate layout each fleet hunts: [bow, heading] for every ship in EVENT.ships order. Each fleet's differs.
 const DEMO_LAYOUTS = [
   [['B2', 'Across'], ['I3', 'Down'], ['C6', 'Down'], ['E9', 'Across'], ['G6', 'Across']],
   [['A10', 'Across'], ['J2', 'Down'], ['D1', 'Across'], ['B4', 'Down'], ['F5', 'Down']],
   [['E3', 'Down'], ['A1', 'Across'], ['G8', 'Across'], ['A6', 'Down'], ['I1', 'Across']],
 ];
-// Claims per task (one list per fleet) for the mid-war and final scenarios.
+// Claims per task (one list per fleet) for the mid-hunt and final scenarios.
 const DEMO_CLAIMS = {
   mid: [
     [2, 1, 2, 0, 3, 1, 1, 2, 1, 2, 1, 1, 2, 0, 1, 0, 1, 1, 0, 3, 1, 0, 1, 2],
@@ -72,15 +72,16 @@ function demoRaw(scenario, seedOverride) {
     const owner = new Map();
     for (const ship of ships) for (const sq of ship.squares) {
       const c = sq.charCodeAt(0) - 65, r = +sq.slice(1);
-      if (c < 0 || c >= size || r < 1 || r > size) throw Error(`Sample layout: ${row[0]}'s ${ship.name} runs off the chart at ${sq}.`);
-      if (owner.has(sq)) throw Error(`Sample layout: ${row[0]}'s ${ship.name} overlaps the ${owner.get(sq).name} at ${sq}.`);
+      if (c < 0 || c >= size || r < 1 || r > size) throw Error(`Sample layout: ${row[0]}'s pirate ${ship.name} runs off the chart at ${sq}.`);
+      if (owner.has(sq)) throw Error(`Sample layout: ${row[0]}'s pirate ${ship.name} overlaps the ${owner.get(sq).name} at ${sq}.`);
       owner.set(sq, ship);
     }
     const ammo = DEMO_TASKS.reduce((sum, task, t) => sum + task[3] * claims[i][t], 0);
-    return { name: row[0], owner, ships, ammo, sunk: 0, taken: new Set(), leads: [] };
+    return { name: row[0], owner, ammo, sunk: 0, taken: new Set() };
   });
 
-  // Fleets take turns firing until they run dry. Each hunts around its open hits first.
+  // Fleets take turns firing at their own pirates until they run dry or sink them all.
+  // Each hunts around its open hits first.
   const report = [];
   let minute = 0;
   const neighbours = sq => {
@@ -89,41 +90,32 @@ function demoRaw(scenario, seedOverride) {
       .filter(([x, y]) => x >= 0 && x < size && y >= 1 && y <= size)
       .map(([x, y]) => String.fromCharCode(65 + x) + y);
   };
+  const sharp = scenario === 'final';   // the finished hunt uses a sharper search so someone finishes
   let firing = true;
   while (firing) {
     firing = false;
-    for (const attacker of fleets) {
-      if (attacker.ammo <= 0 || attacker.sunk === EVENT.ships.length) continue;
-      const afloat = fleets.filter(f => f !== attacker && f.sunk < EVENT.ships.length);
-      if (!afloat.length) continue;
-      // Alternate targets: never the same enemy twice in a row while another is afloat.
-      const targets = afloat.length > 1 ? afloat.filter(f => f !== attacker.last) : afloat;
-      // Pick on the weakest enemy in the final scenario, spread fire otherwise.
-      const target = scenario === 'final' && attacker === fleets[0]
-        ? targets.reduce((a, b) => (a.sunk >= b.sunk ? a : b))
-        : targets[Math.floor(random() * targets.length)];
+    for (const fleet of fleets) {
+      if (fleet.ammo <= 0 || fleet.sunk === EVENT.ships.length) continue;
       let square;
-      const open = [...target.taken].filter(sq => target.owner.get(sq) && target.owner.get(sq).hits < target.owner.get(sq).squares.length);
-      const hunt = open.flatMap(neighbours).filter(sq => !target.taken.has(sq));
-      const sharp = scenario === 'final';   // the finished war uses a sharper search so it ends
+      const open = [...fleet.taken].filter(sq => fleet.owner.get(sq) && fleet.owner.get(sq).hits < fleet.owner.get(sq).squares.length);
+      const hunt = open.flatMap(neighbours).filter(sq => !fleet.taken.has(sq));
       if (hunt.length && (sharp || random() < 0.85)) square = hunt[Math.floor(random() * hunt.length)];
       if (!square) {
-        const open = [];
+        const free = [];
         for (let c = 0; c < size; c++) for (let r = 1; r <= size; r++) {
           const sq = String.fromCharCode(65 + c) + r;
-          if (!target.taken.has(sq)) open.push(sq);
+          if (!fleet.taken.has(sq)) free.push(sq);
         }
         // The sharper search tries a checkerboard first: every ship covers at least one of those squares.
-        const even = open.filter(sq => (sq.charCodeAt(0) + +sq.slice(1)) % 2 === 0);
-        const pool = sharp && even.length ? even : open;
+        const even = free.filter(sq => (sq.charCodeAt(0) + +sq.slice(1)) % 2 === 0);
+        const pool = sharp && even.length ? even : free;
         if (!pool.length) continue;
         square = pool[Math.floor(random() * pool.length)];
       }
-      target.taken.add(square);
-      attacker.last = target;
-      attacker.ammo--;
+      fleet.taken.add(square);
+      fleet.ammo--;
       minute += 7 + Math.floor(random() * 50);
-      const ship = target.owner.get(square);
+      const ship = fleet.owner.get(square);
       let result = 'MISS', sunk = '', sunkSquares = '';
       if (ship) {
         result = 'HIT';
@@ -131,17 +123,17 @@ function demoRaw(scenario, seedOverride) {
         if (ship.hits === ship.squares.length) {
           sunk = ship.name;
           sunkSquares = ship.squares.join(' ');
-          target.sunk++;
+          fleet.sunk++;
         }
       }
       const when = new Date(Date.UTC(2026, 0, 3, 18, 0) + minute * 60000);
       const time = when.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'UTC' });
-      report.push([String(report.length + 1), time, attacker.name, target.name, square, result, sunk, sunkSquares]);
+      report.push([String(report.length + 1), time, fleet.name, square, result, sunk, sunkSquares]);
       firing = true;
     }
-    if (scenario !== 'final' && report.length > 150) break;
+    if (scenario !== 'final' && report.length > 120) break;
   }
-  // Leave the mid-war battle with some ammo in hand.
+  // Leave the mid-hunt sample with some ammo in hand.
   if (scenario !== 'final') report.splice(Math.max(0, report.length - 18));
 
   return {
@@ -150,6 +142,6 @@ function demoRaw(scenario, seedOverride) {
       ['Task', 'Category', 'Details', 'Shots', 'Limit', 'Icon', ...DEMO_FLEETS.map(f => f[0])],
       ...DEMO_TASKS.map((task, t) => [...task.map(String), ...claims.map(c => String(c[t]))]),
     ],
-    report: [['#', 'Time', 'Firing fleet', 'Target fleet', 'Square', 'Result', 'Sunk ship', 'Sunk squares'], ...report],
+    report: [['#', 'Time', 'Fleet', 'Square', 'Result', 'Sunk ship', 'Sunk squares'], ...report],
   };
 }

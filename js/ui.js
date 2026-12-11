@@ -5,10 +5,10 @@ const $ = selector => document.querySelector(selector);
 // The four tabs. Each js/<view>.js file fills in VIEWS[view] with its title and render function.
 const VIEWS = {};
 const TABS = [
-  ['war-room', 'warroom', 'War Room', 'assets/images/ships-wheel.png'],
+  ['chart-room', 'warroom', 'Chart Room', 'assets/images/ships-wheel.png'],
   ['bounties', 'bounties', 'Bounty Board', 'assets/images/cannonball.png'],
-  ['log', 'log', 'Battle Log', 'assets/images/sailing-icon.png'],
-  ['rules', 'rules', 'Articles of War', 'assets/images/pirate-hat.png'],
+  ['log', 'log', 'Hunt Log', 'assets/images/sailing-icon.png'],
+  ['rules', 'rules', 'Hunter\'s Code', 'assets/images/pirate-hat.png'],
 ];
 function h(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
@@ -69,7 +69,7 @@ function setUpMusic(box) {
   const audio = new Audio('assets/audio/sea-shanty-2.mp3');
   audio.loop = true;
   audio.preload = 'none';
-  const key = 'fleet-royale-volume';
+  const key = 'pirate-hunt-volume';
   let volume = 0.3;
   try { const saved = parseFloat(localStorage.getItem(key)); if (saved >= 0 && saved <= 1) volume = saved; } catch {}
   audio.volume = volume;
@@ -107,7 +107,7 @@ function statusLine(refresh) {
     text.replaceChildren();
     line.hidden = Boolean(status.demo);
     if (status.error) {
-      text.append(h('span', { class: 'error' }, 'Couldn\'t load the latest battle news: ' + status.error + ' '),
+      text.append(h('span', { class: 'error' }, 'Couldn\'t load the latest hunt news: ' + status.error + ' '),
         status.at ? 'Showing the copy from ' + new Date(status.at).toLocaleString() + '.' : '');
     } else if (status.at) {
       text.append('Sheet checked at ' + new Date(status.at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) +

@@ -23,7 +23,7 @@ function render(battle, state) {
       h('dl', {},
         h('dt', {}, 'Ammo earned'), h('dd', {}, fleet.earned + ' / ' + ammoOnOffer),
         h('dt', {}, 'Shots fired'), h('dd', {}, fleet.fired),
-        h('dt', {}, 'Ammo left'), h('dd', {}, img('assets/images/cannonball.png', '', 'icon'), ' ', fleet.eliminated ? '0 (sunk)' : fleet.ammo),
+        h('dt', {}, 'Ammo left'), h('dd', {}, img('assets/images/cannonball.png', '', 'icon'), ' ', fleet.ammo),
         h('dt', {}, 'Bounties claimed'), h('dd', {}, tasks.reduce((n, t) => n + t.claims[fleet.index], 0)))))),
     tasks.length ? '' : h('p', { class: 'panel empty' }, 'No bounties have been posted yet.'),
     [...categories].map(([name, list]) => h('section', { class: 'panel category', style: { '--fleet-cols': fleetCols, '--count': fleets.length } },
