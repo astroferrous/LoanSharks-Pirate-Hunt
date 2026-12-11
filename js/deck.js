@@ -81,7 +81,9 @@ async function fire() {
   const shot = answer.shot;
   message = shot.sunk
     ? { kind: 'sunk', text: square + ': HIT! You sank the pirate ' + shot.sunk + '!' + (answer.finished ? ' Every pirate ship is sunk!' : '') }
-    : { kind: shot.result === 'HIT' ? 'hit' : 'miss', text: square + ': ' + (shot.result === 'HIT' ? 'HIT!' : 'Miss.') };
+    : shot.result === 'HIT' ? { kind: 'hit', text: square + ': HIT!' }
+    : { kind: 'miss' + (heatOf(shot) ? ' heat-' + heatOf(shot) : ''),
+        text: square + ': Miss.' + (heatOf(shot) ? ' ' + HEATS[shot.heat].word + ': ' + HEATS[shot.heat].far + '.' : '') };
   draw();
   refresh();   // the Chart Room picks the shot up once the published sheet updates
 }
@@ -178,8 +180,8 @@ function grid(chart, sunk, last, canFire) {
       const shot = chart.get(square);
       const area = { 'grid-area': `${r + 1} / ${c + 2}` };
       if (shot) {
-        const label = `${square}: ${shot.result === 'HIT' ? 'hit' : 'miss'}`;
-        board.append(h('span', { class: 'cell ' + (shot.result === 'HIT' ? 'hit' : 'miss') + (square === last ? ' latest' : ''),
+        const label = `${square}: ${shotWords(shot)}`;
+        board.append(h('span', { class: 'cell ' + shotClass(shot) + (square === last ? ' latest' : ''),
           role: 'gridcell', title: label, 'aria-label': label, style: area },
           img(shot.result === 'HIT' ? 'assets/images/hit.png' : 'assets/images/miss.png', '', 'pixel')));
       } else {

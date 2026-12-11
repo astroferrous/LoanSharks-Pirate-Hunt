@@ -86,6 +86,7 @@ function parseReport(rows) {
       from: row[h.col('fleet')].trim(),
       square: row[h.col('square')].trim().toUpperCase(),
       result,
+      heat: result === 'MISS' ? (row[h.col('heat')] || '').trim().toUpperCase() : '',
       sunk: row[h.col('sunkship')]?.trim() || '',
       sunkSquares: (row[h.col('sunksquares')] || '').toUpperCase().split(/\s+/).filter(Boolean),
     });

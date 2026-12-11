@@ -52,6 +52,9 @@ function render(battle, state) {
           h('li', {}, 'Each shot names a square on your own pirate chart, from A1 to J10.'),
           h('li', {}, h('b', {}, 'Hit'), ' or ', h('b', {}, 'miss'), ' is announced for every shot, and every fleet\'s pirate chart on the ',
             h('a', { href: '#chart-room' }, 'Chart Room'), ' is public. The layouts all differ, so another fleet\'s chart tells you nothing about yours.'),
+          h('li', {}, 'Every miss is also ', h('b', { class: 'heat hot' }, 'Hot'), ', ', h('b', { class: 'heat warm' }, 'Warm'), ' or ',
+            h('b', { class: 'heat cold' }, 'Cold'), ': Hot means a pirate ship is right next to it, Warm means 2 steps away, and Cold means 3 or more. ',
+            'Steps go up, down, left and right, so a diagonal neighbour is 2 steps (Warm). Ships you\'ve already sunk don\'t count.'),
           h('li', {}, 'When a pirate ship sinks, its name and position are revealed.'),
           deck ? h('li', {}, 'The Deck won\'t let you fire at a square twice, and a shot can\'t be taken back.')
             : h('li', {}, 'Firing at a square you\'ve already shot is a ', h('b', {}, 'repeat'), ': the ammo is spent and nothing happens.'))),
