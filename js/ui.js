@@ -4,14 +4,16 @@
 const $ = selector => document.querySelector(selector);
 // The tabs. Each js/<view>.js file fills in VIEWS[view] with its title and render function.
 const VIEWS = {};
-const TABS = [
-  ['chart-room', 'warroom', 'Chart Room', 'assets/images/ships-wheel.png'],
-  ['bounties', 'bounties', 'Bounty Board', 'assets/images/cannonball.png'],
-  ['log', 'log', 'Hunt Log', 'assets/images/sailing-icon.png'],
-  ['rules', 'rules', 'Hunter\'s Code', 'assets/images/pirate-hat.png'],
-];
 // The Admiral's Deck (firing from the site) shows once fireUrl is set, and always on the sample hunt.
-if (EVENT.fireUrl || !LIVE) TABS.push(['deck', 'deck', 'Admiral\'s Deck', 'assets/images/hit.png']);
+const TABS = [
+  ['rules', 'rules', 'Hunter\'s Code', 'assets/images/pirate-hat.png'],
+  ['bounties', 'bounties', 'Bounty Board', 'assets/images/cannonball.png'],
+  ['chart-room', 'warroom', 'Chart Room', 'assets/images/ships-wheel.png'],
+  (EVENT.fireUrl || !LIVE) && ['deck', 'deck', 'Admiral\'s Deck', 'assets/images/hit.png'],
+  ['log', 'log', 'Hunt Log', 'assets/images/sailing-icon.png'],
+].filter(Boolean);
+// The page a visitor lands on with no #tab in the address.
+const HOME_TAB = 'chart-room';
 function h(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(attrs)) {

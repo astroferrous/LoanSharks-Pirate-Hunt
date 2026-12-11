@@ -11,6 +11,7 @@ function render(battle, state) {
   const deck = TABS.some(tab => tab[0] === 'deck');   // Admirals fire from the site
   fill(main,
     h('div', { class: 'articles' },
+      h('div', { class: 'intro' },
       h('section', { class: 'panel' },
         h('h2', {}, img('assets/images/sailing.png'), 'The hunt'),
         h('p', {}, fleets.length || 'Three', ' fleets race to sink a pirate fleet hidden on a secret ', EVENT.gridSize + '×' + EVENT.gridSize,
@@ -25,6 +26,7 @@ function render(battle, state) {
             ', where they fire their fleet\'s shots. Keep it within your fleet.') : '',
           h('li', {}, 'The host deals the pirate layouts before the hunt. Once the first shot is fired, they never change.'),
           h('li', {}, 'Pirate ships run in a straight line across or down, stay on the chart, and never overlap. They may touch.'))),
+      crewScene()),
       h('section', { class: 'panel wide' },
         h('h2', {}, img('assets/images/ships-wheel.png'), 'The pirate fleet'),
         h('p', {}, 'Every fleet hunts the same ' + EVENT.ships.length + ' pirate ships covering ' + cells + ' squares, placed differently on each chart. A ship sinks once every one of its squares is hit.'),
@@ -73,6 +75,20 @@ function render(battle, state) {
           h('p', {}, h('b', {}, 'Crew: '), f.crew.join(', ') || 'TBD'))))) : ''),
     status,
   );
+}
+
+// Decoration beside the first two panels: a pirate crew on deck with their loot.
+function crewScene() {
+  const art = (src, cls) => h('img', { src: 'assets/images/' + src, alt: '', class: cls, loading: 'lazy' });
+  return h('div', { class: 'panel crew-scene', 'aria-hidden': 'true' },
+    h('span', { class: 'banner' }, 'Pirates sighted!'),
+    art('jolly-roger.png', 'flag'),
+    h('div', { class: 'crew' },
+      art('crew-bill-teach.png'),
+      art('crew-redbeard-frank.png', 'front'),
+      art('crew-brimhaven-pirate.png')),
+    art('treasure-chest.png', 'chest'),
+    art('karamjan-rum.png', 'rum'));
 }
 
 return { title: 'Hunter\'s Code', render };

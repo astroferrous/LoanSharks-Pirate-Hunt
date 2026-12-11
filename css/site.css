@@ -253,6 +253,29 @@ table.log td img { width: 20px; height: 20px; vertical-align: -4px; margin-right
 .articles ul, .articles ol { padding-left: 22px; margin: 6px 0; }
 .articles li { margin: 4px 0; }
 .articles .wide { grid-column: 1 / -1; }
+/* First row: The hunt, Admirals and a pirate crew scene filling the rest of the width. */
+.articles .intro { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(320px, 1fr)) minmax(0, 1.1fr); gap: 16px; }
+@media (max-width: 1150px) { .articles .intro { grid-template-columns: repeat(2, minmax(0, 1fr)); } .crew-scene { display: none; } }
+@media (max-width: 720px) { .articles .intro { grid-template-columns: minmax(0, 1fr); } }
+.crew-scene {
+  position: relative; overflow: hidden; min-height: 280px; padding: 0;
+  background:
+    linear-gradient(transparent 79%, #3b2a17 79% 80%, transparent 80%),
+    repeating-linear-gradient(90deg, #5a3f24 0 58px, #4b331c 58px 60px) bottom / 100% 21% no-repeat,
+    radial-gradient(120% 70% at 70% 0%, rgba(255, 207, 96, .18), transparent 60%),
+    linear-gradient(#1c3a55, #10263a 78%);
+}
+.crew-scene img { position: absolute; filter: drop-shadow(3px 5px 0 rgba(0, 0, 0, .45)); }
+.crew-scene .flag { left: 4%; top: 9%; height: 46%; transform: rotate(-7deg); transform-origin: left center; opacity: .92; }
+.crew-scene .crew { position: absolute; left: 27%; right: 3%; bottom: 9%; height: 72%; display: flex; align-items: flex-end; justify-content: space-evenly; }
+.crew-scene .crew img { position: static; height: 92%; }
+.crew-scene .crew img.front { height: 100%; z-index: 1; }
+.crew-scene .chest { left: 5%; bottom: 5%; height: 33%; z-index: 2; }
+.crew-scene .rum { left: 24%; bottom: 5%; height: 24%; z-index: 2; }
+.crew-scene .banner {
+  position: absolute; top: 10px; right: 14px; z-index: 3; font: 700 24px RuneScape, sans-serif; color: var(--gold);
+  text-shadow: 2px 2px 0 #000;
+}
 .roster { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 8px; }
 .roster figure { margin: 0; text-align: center; background: rgba(0, 0, 0, .22); border: 1px solid #3c3223; padding: 8px 6px; }
 .roster img { height: 90px; width: 100%; object-fit: contain; }

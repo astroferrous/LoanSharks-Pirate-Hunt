@@ -1,5 +1,5 @@
 'use strict';
-// One page, four tabs: the Chart Room, Bounty Board, Hunt Log and Hunter's Code.
+// One page, several tabs: the Hunter's Code, Bounty Board, Chart Room, Admiral's Deck and Hunt Log.
 // Switching tabs only swaps the view, so the music and the loaded hunt carry on.
 
 const nav = masthead();
@@ -9,7 +9,7 @@ const status = statusLine(() => refresh());
 
 function currentTab() {
   const id = location.hash.slice(1);
-  return TABS.find(tab => tab[0] === id) || TABS[0];
+  return TABS.find(tab => tab[0] === id) || TABS.find(tab => tab[0] === HOME_TAB);
 }
 function show() {
   const [id, view] = currentTab();
