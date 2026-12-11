@@ -8,20 +8,39 @@ const norm = value => String(value ?? '').toLowerCase().replace(/[^a-z0-9]/g, ''
 const RESULTS = new Set(['HIT', 'MISS', 'REPEAT']);
 
 // ---------------------------------------------------------------- fetching
+// Every tab is read as CSV: Google's "Web page" (pubhtml) links now draw their table with
+// JavaScript, so there's no table in the HTML to read. A pubhtml link from js/config.js is turned
+// into the same tab's CSV link (/pub?gid=...&single=true&output=csv), which Google serves to any site.
 function tabURL(link) {
   const url = new URL(link);
-  if (url.pathname.endsWith('/pubhtml')) {
+  if (url.pathname.endsWith('/pubhtml')) url.pathname = url.pathname.replace(/\/pubhtml$/, '/pub');
+  if (url.pathname.endsWith('/pub')) {
     url.searchParams.set('single', 'true');
-    url.searchParams.set('headers', 'false');
+    url.searchParams.set('output', 'csv');
+    url.searchParams.delete('headers');
   }
   url.searchParams.set('_refresh', Date.now().toString());
   return url;
 }
-function tableRows(html) {
-  const template = document.createElement('template');
-  template.innerHTML = html;
-  return Array.from(template.content.querySelectorAll('table tr'), row =>
-    Array.from(row.cells).filter(cell => cell.tagName === 'TD').map(cell => cell.textContent.trim()));
+// Splits CSV text into rows of trimmed cells. Quoted cells may hold commas, quotes ("") and line breaks.
+function csvRows(text) {
+  const rows = [];
+  let row = [], cell = '', quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quoted) {
+      if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+      else if (ch === '"') quoted = false;
+      else cell += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === ',') { row.push(cell.trim()); cell = ''; }
+    else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && text[i + 1] === '\n') i++;
+      row.push(cell.trim()); rows.push(row); row = []; cell = '';
+    } else cell += ch;
+  }
+  if (cell || row.length) { row.push(cell.trim()); rows.push(row); }
+  return rows;
 }
 async function fetchTab(link) {
   const controller = new AbortController();
@@ -29,7 +48,9 @@ async function fetchTab(link) {
   try {
     const response = await fetch(tabURL(link), { credentials: 'omit', cache: 'no-store', signal: controller.signal });
     if (!response.ok) throw Error('Google returned HTTP ' + response.status + '.');
-    return tableRows(await response.text());
+    const text = await response.text();
+    if (/^\s*</.test(text)) throw Error('Google sent a web page instead of the tab\'s data. Check the tab is published.');
+    return csvRows(text);
   } finally {
     clearTimeout(timer);
   }

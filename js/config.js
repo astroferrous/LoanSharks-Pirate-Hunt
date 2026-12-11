@@ -13,7 +13,7 @@ const EVENT = {
   },
 
   // Published Google Sheet links: File > Share > Publish to web, then copy the
-  // "Web page" link for each tab. Leave them blank to show the built-in sample hunt.
+  // link for each tab ("Web page" or "Comma-separated values" both work). Leave them blank to show the sample hunt.
   sheets: {
     fleets: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTj-Raz5TmrQb_gXu1GhckmaN-vjknQfF-EaLkXcAxypAshShKGwQcsGhHe9Yl5Jd_pwuMfD0cQDGqd/pubhtml?gid=590386108&single=true",
     bounties: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTj-Raz5TmrQb_gXu1GhckmaN-vjknQfF-EaLkXcAxypAshShKGwQcsGhHe9Yl5Jd_pwuMfD0cQDGqd/pubhtml?gid=1298742667&single=true",

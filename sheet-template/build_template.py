@@ -148,7 +148,7 @@ readme = [
     ("4. PUBLISH THE THREE GREEN TABS", "head"),
     ("File > Share > Publish to web > Published content and settings: untick Entire document, tick only Fleets, Bounties and Hunt Report.", ""),
     ("Tick 'Automatically republish when changes are made'.", ""),
-    ("Under Link, pick each of the three tabs in turn with 'Web page' selected, and copy each link.", ""),
+    ("Under Link, pick each of the three tabs in turn (Web page or Comma-separated values both work), and copy each link.", ""),
     ("", ""),
     ("5. CONNECT THE WEBSITE", "head"),
     ("In the website repo, open js/config.js and paste the three links into sheets: fleets, bounties and report.", ""),
