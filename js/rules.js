@@ -43,6 +43,7 @@ function render(battle, state) {
         h('ul', {},
           h('li', {}, d.orders),
           h('li', {}, 'Each shot names a target fleet and a square, from A1 to J10. Any enemy fleet still afloat can be targeted.'),
+          h('li', {}, h('b', {}, 'Alternate targets:'), ' a fleet can\'t fire at the same enemy twice in a row. Once only one enemy is left afloat, every shot goes to it.'),
           h('li', {}, h('b', {}, 'Hit'), ' or ', h('b', {}, 'miss'), ' is announced for every shot, and the Damage Report on the ',
             h('a', { href: '#war-room' }, 'War Room'), ' shows it to everyone.'),
           h('li', {}, 'When a ship sinks, its name and position are revealed.'),

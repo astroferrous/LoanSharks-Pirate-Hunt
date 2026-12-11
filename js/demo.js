@@ -94,8 +94,10 @@ function demoRaw(scenario, seedOverride) {
     firing = false;
     for (const attacker of fleets) {
       if (attacker.ammo <= 0 || attacker.sunk === EVENT.ships.length) continue;
-      const targets = fleets.filter(f => f !== attacker && f.sunk < EVENT.ships.length);
-      if (!targets.length) continue;
+      const afloat = fleets.filter(f => f !== attacker && f.sunk < EVENT.ships.length);
+      if (!afloat.length) continue;
+      // Alternate targets: never the same enemy twice in a row while another is afloat.
+      const targets = afloat.length > 1 ? afloat.filter(f => f !== attacker.last) : afloat;
       // Pick on the weakest enemy in the final scenario, spread fire otherwise.
       const target = scenario === 'final' && attacker === fleets[0]
         ? targets.reduce((a, b) => (a.sunk >= b.sunk ? a : b))
@@ -118,6 +120,7 @@ function demoRaw(scenario, seedOverride) {
         square = pool[Math.floor(random() * pool.length)];
       }
       target.taken.add(square);
+      attacker.last = target;
       attacker.ammo--;
       minute += 7 + Math.floor(random() * 50);
       const ship = target.owner.get(square);

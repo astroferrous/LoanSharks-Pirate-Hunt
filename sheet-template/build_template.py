@@ -130,6 +130,7 @@ readme = [
     ("Claims: on the Bounties tab, add 1 in a fleet's column each time that fleet completes the task. A count over the Limit turns red.", ""),
     ("Shots: on the Fire Log tab, fill one row per shot, in the order they're fired: Time, Firing fleet, Target fleet, Square (A1 to J10).", ""),
     ("   Check flags mistakes: no ammo, firing on its own fleet, a sunk fleet firing or being fired on, a target whose layout has errors, or a bad square.", ""),
+    ("   It also enforces alternating targets: a fleet can't fire at the same enemy twice in a row while another enemy is still afloat.", ""),
     ("   A flagged row stays off the website until you fix it.", ""),
     ("   Result (HIT, MISS or REPEAT), Sunk ship and Sunk squares fill in automatically. The Battle Report copies only those safe columns.", ""),
     ("A repeat shot at the same square spends the ammo and does nothing. When a ship sinks, its squares are revealed. The last fleet afloat wins.", ""),
@@ -231,7 +232,8 @@ for f in range(1, FLEETS + 1):
 # ---------------------------------------------------------------- Fire Log (private)
 ws = wb.create_sheet("Fire Log")
 labels = ["#", "Time", "Firing fleet", "Target fleet", "Square", "Check", "Result", "Sunk ship", "Sunk squares",
-          "Ship", "Ship row", "Square (clean)", "Target #", "Valid square", "Times fired here", "Ship length", "Sinks"]
+          "Ship", "Ship row", "Square (clean)", "Target #", "Valid square", "Times fired here", "Ship length", "Sinks",
+          "Last shot row", "Last target", "Other targets afloat"]
 header(ws, 1, labels)
 for c in range(10, len(labels) + 1):
     ws.cell(1, c).fill = PatternFill("solid", fgColor="667788")
@@ -257,13 +259,21 @@ for r in range(2, LOG_ROWS + 2):
         "G": f'=IF(E{r}="","",IF(F{r}<>"OK","CHECK",IF(O{r}>1,"REPEAT",IF(K{r}>0,"HIT","MISS"))))',
         "H": f'=IF(G{r}<>"HIT","",IF(COUNTIFS(D$2:D{r},D{r},J$2:J{r},J{r},G$2:G{r},"HIT")=P{r},J{r},""))',
         "Q": f'=IF(H{r}="",0,1)',
+        # Alternate targets: the firing fleet's previous logged shot (CHECK rows don't count) and where it went.
+        "R": f'=IF(C{r}="",0,SUMPRODUCT(MAX((C$1:C{r - 1}=C{r})*(G$1:G{r - 1}<>"CHECK")*(G$1:G{r - 1}<>"")*ROW(C$1:C{r - 1}))))',
+        "S": f'=IF(R{r}=0,"",INDEX(D$1:D{r - 1},R{r}))',
+        # Enemies other than this target that are still afloat: while there are any, the target must change.
+        "T": "=" + "+".join(
+            f'(Fleets!$A${1 + i}<>"")*(Fleets!$A${1 + i}<>C{r})*(Fleets!$A${1 + i}<>D{r})'
+            f'*(SUMIFS(Q$1:Q{r - 1},D$1:D{r - 1},Fleets!$A${1 + i})<{len(SHIPS)})' for i in range(1, FLEETS + 1)),
         "I": (f'=IF(H{r}="","",TRIM(' + '&" "&'.join(f"INDEX(CHOOSE(M{r},{layouts}),K{r},{k})" for k in range(1, 6)) + '))'),
         "F": (f'=IF(E{r}="","",IF(C{r}="","Pick the firing fleet",IF(M{r}=0,"Pick the target fleet",'
               f'IF(CHOOSE(M{r},{ready})<>"Fleet ready","Target fleet\'s layout has errors",'
               f'IF(C{r}=D{r},"A fleet can\'t fire on itself",IF(NOT(N{r}),"Square must be A1 to J10",'
               f'IF(SUMIFS(Q$1:Q{r - 1},D$1:D{r - 1},D{r})>={len(SHIPS)},"Target fleet is already sunk",'
               f'IF(SUMIFS(Q$1:Q{r - 1},D$1:D{r - 1},C{r})>={len(SHIPS)},"Firing fleet is sunk",'
-              f'IF(SUMPRODUCT((C$1:C{r - 1}=C{r})*(G$1:G{r - 1}<>"CHECK"))+1>IFERROR(INDEX(Fleets!$D$2:$D${1 + FLEETS},MATCH(C{r},{fleet_names},0)),0),"Out of ammo","OK")))))))))'),
+              f'IF(AND(S{r}=D{r},T{r}>0),"Alternate targets: last shot was at "&S{r},'
+              f'IF(SUMPRODUCT((C$1:C{r - 1}=C{r})*(G$1:G{r - 1}<>"CHECK"))+1>IFERROR(INDEX(Fleets!$D$2:$D${1 + FLEETS},MATCH(C{r},{fleet_names},0)),0),"Out of ammo","OK"))))))))))'),
     }
     for col, formula in f.items():
         ws[f"{col}{r}"] = formula
@@ -272,9 +282,9 @@ fleet_list = DataValidation(type="list", formula1=f"={fleet_names}", allow_blank
 ws.add_data_validation(fleet_list)
 fleet_list.add(f"C2:D{LOG_ROWS + 1}")
 ws.conditional_formatting.add(f"F2:F{LOG_ROWS + 1}", FormulaRule(formula=['AND(F2<>"",F2<>"OK")'], fill=warn_fill, font=Font(color="FFFFFF", bold=True)))
-widths(ws, {"A": 5, "B": 17, "C": 20, "D": 20, "E": 8, "F": 26, "G": 9, "H": 14, "I": 22,
-            **{c: 11 for c in "JKLMNOPQ"}})
-for c in "JKLMNOPQ":
+widths(ws, {"A": 5, "B": 17, "C": 20, "D": 20, "E": 8, "F": 34, "G": 9, "H": 14, "I": 22,
+            **{c: 11 for c in "JKLMNOPQRST"}})
+for c in "JKLMNOPQRST":
     ws.column_dimensions[c].outlineLevel = 1
 ws.freeze_panes = "A2"
 
