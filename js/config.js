@@ -24,7 +24,7 @@ const EVENT = {
   // Admiral's Deck: lets each Admiral fire from the site with their fleet's passphrase.
   // Paste the Web app URL of sheet-template/fire-endpoint.gs here (it ends in /exec).
   // Blank: the Deck shows only while the site runs the sample hunt, so you can try it.
-  fireUrl: "",
+  fireUrl: "https://script.google.com/macros/s/AKfycbwNvIMSxkl31Uj34pKjFfopi8jMBPPDgAkD7BbNmDZWfrUnsQ7hHkvqHSvrdAldoFRbcg/exec",
 
   // Fleet colours, in the order the fleets appear on the sheet's Fleets tab.
   // The sheet holds up to 8 fleets; the site shows every fleet named on its Fleets tab.
