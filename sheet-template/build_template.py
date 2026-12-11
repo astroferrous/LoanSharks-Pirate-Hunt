@@ -174,7 +174,7 @@ readme = [
     ("   Check flags mistakes: no ammo, a pirate layout with errors, a fleet that has already sunk all its pirates, or a bad square.", ""),
     ("   A flagged row stays off the website until you fix it.", ""),
     ("   Result (HIT, MISS or REPEAT), Sunk ship, Sunk squares and Heat fill in automatically. The Hunt Report copies only those safe columns.", ""),
-    ("   Heat (Hot, Warm or Cold) is on misses only: steps up, down, left and right to the nearest pirate ship still afloat. 1 = Hot, 2 = Warm, 3 or more = Cold.", ""),
+    ("   Heat (Hot, Warm or Cold) is on misses only: squares to the nearest pirate ship still afloat, diagonals counting as 1. 1 = Hot, 2 = Warm, 3 or more = Cold.", ""),
     ("A repeat shot at the same square spends the ammo and does nothing. When a pirate ship sinks, its squares are revealed on that fleet's chart.", ""),
     ("The first fleet whose shot sinks its last pirate ship wins. The site ranks the rest by ships sunk, then hits, then fewest shots.", ""),
     ("", ""),
@@ -282,9 +282,9 @@ for f in range(1, FLEETS + 1):
 ws = wb.create_sheet("Fire Log")
 labels = ["#", "Time", "Fleet", "Square", "Check", "Result", "Sunk ship", "Sunk squares",
           "Ship", "Ship row", "Square (clean)", "Fleet #", "Valid square", "Times fired here", "Ship length", "Sinks",
-          "Heat"] + [f"Steps to ship {k}" for k in range(1, len(SHIPS) + 1)]
+          "Heat"] + [f"Squares to ship {k}" for k in range(1, len(SHIPS) + 1)]
 header(ws, 1, labels)
-HEAT_COL = 17           # Q: Hot, Warm or Cold on a miss. R onwards: steps from the shot to each pirate ship still afloat
+HEAT_COL = 17           # Q: Hot, Warm or Cold on a miss. R onwards: squares from the shot to each pirate ship still afloat
 step_cols = [chr(ord("R") + k) for k in range(len(SHIPS))]
 for c in range(9, len(labels) + 1):
     if c != HEAT_COL:
@@ -311,7 +311,7 @@ for r in range(2, LOG_ROWS + 2):
         "F": f'=IF(D{r}="","",IF(E{r}<>"OK","CHECK",IF(N{r}>1,"REPEAT",IF(J{r}>0,"HIT","MISS"))))',
         "G": f'=IF(F{r}<>"HIT","",IF(COUNTIFS(C$2:C{r},C{r},I$2:I{r},I{r},F$2:F{r},"HIT")=O{r},I{r},""))',
         "P": f'=IF(G{r}="",0,1)',
-        # Heat on a miss: steps (up, down, left, right) to the nearest square of a pirate ship still afloat.
+        # Heat on a miss: squares to the nearest square of a pirate ship still afloat, diagonals counting as 1.
         # 1 = HOT, 2 = WARM, 3 or more = COLD. Only earlier rows decide which ships are sunk, so a heat never changes later.
         "Q": f'=IF(F{r}<>"MISS","",IF(MIN({step_cols[0]}{r}:{step_cols[-1]}{r})<=1,"HOT",IF(MIN({step_cols[0]}{r}:{step_cols[-1]}{r})=2,"WARM","COLD")))',
         "H": (f'=IF(G{r}="","",TRIM(' + '&" "&'.join(f"INDEX(CHOOSE(L{r},{layouts}),J{r},{k})" for k in range(1, 6)) + '))'),
@@ -323,7 +323,7 @@ for r in range(2, LOG_ROWS + 2):
     }
     for k, col in enumerate(step_cols, 1):
         sq = lambda j: f"INDEX(CHOOSE(L{r},{layouts}),{k},{j})"
-        steps = ",".join(f'IF({sq(j)}="",99,ABS(CODE({sq(j)})-CODE(K{r}))+ABS(VALUE(MID({sq(j)},2,2))-VALUE(MID(K{r},2,2))))'
+        steps = ",".join(f'IF({sq(j)}="",99,MAX(ABS(CODE({sq(j)})-CODE(K{r})),ABS(VALUE(MID({sq(j)},2,2))-VALUE(MID(K{r},2,2)))))'
                          for j in range(1, max(n for _, n in SHIPS) + 1))
         sunk = f"COUNTIFS(C$1:C{r - 1},C{r},G$1:G{r - 1},INDEX(CHOOSE(L{r},{names}),{k}))>0"
         f[col] = f'=IF(F{r}<>"MISS","",IF({sunk},99,MIN({steps})))'

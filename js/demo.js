@@ -60,12 +60,12 @@ function demoSquares([bow, heading], length) {
     heading === 'Across' ? String.fromCharCode(65 + col + k) + row : bow[0] + (row + k));
 }
 
-// Same rule as the sheet's Heat column: steps (up, down, left, right) to the nearest square of a ship still afloat.
+// Same rule as the sheet's Heat column: squares to the nearest square of a ship still afloat, diagonals counting as 1.
 function demoHeat(square, ships) {
   const c = square.charCodeAt(0), r = +square.slice(1);
   let best = 99;
   for (const ship of ships) if (!ship.sunk) for (const sq of ship.squares) {
-    best = Math.min(best, Math.abs(sq.charCodeAt(0) - c) + Math.abs(+sq.slice(1) - r));
+    best = Math.min(best, Math.max(Math.abs(sq.charCodeAt(0) - c), Math.abs(+sq.slice(1) - r)));
   }
   return best <= 1 ? 'HOT' : best === 2 ? 'WARM' : 'COLD';
 }

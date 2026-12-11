@@ -53,11 +53,11 @@ function hull(ship, squares) {
     style: { 'grid-area': `${r0 + 1} / ${c0 + 2} / ${r1 + 2} / ${c1 + 3}`, '--len': c1 - c0 + 1 },
   });
 }
-// A miss comes back Hot, Warm or Cold: steps (up, down, left, right) to the nearest pirate ship still afloat.
+// A miss comes back Hot, Warm or Cold: squares to the nearest pirate ship still afloat, counting diagonals as 1.
 const HEATS = {
-  HOT: { word: 'Hot', far: 'a pirate ship is right next to it' },
-  WARM: { word: 'Warm', far: 'a pirate ship is 2 steps away' },
-  COLD: { word: 'Cold', far: 'no pirate ship within 2 steps' },
+  HOT: { word: 'Hot', far: 'a pirate ship is next to it, maybe diagonally' },
+  WARM: { word: 'Warm', far: 'a pirate ship is 2 squares away' },
+  COLD: { word: 'Cold', far: 'no pirate ship within 2 squares' },
 };
 const heatOf = shot => (shot && shot.result === 'MISS' && HEATS[shot.heat] ? shot.heat.toLowerCase() : '');
 // Words for a chart square's tooltip and screen readers: "hit", "miss" or "miss, hot".
