@@ -1,6 +1,12 @@
 """Build the Pirate Hunt Google Sheet template (an .xlsx you import into Google Sheets).
 
-usage: python build_template.py [output.xlsx] [log rows, default 500]
+usage: python build_template.py [output.xlsx] [log rows, default 500] [--fleets N] [--tasks tiles.csv]
+
+  --fleets N         fleets named when the sheet is made (default 4). The sheet has room for up to
+                     FLEET_SLOTS fleets: the hunt uses every fleet named on the Fleets tab, so add or
+                     remove a fleet there at any time before the event starts.
+  --tasks tiles.csv  the task list for the Bounties tab, with the columns
+                     Task, Category, Details, Shots, Limit, Icon. Without it, the sample list below is used.
 
 Tabs
   Read me        how to run the event (not published)
@@ -13,16 +19,25 @@ Tabs
 
 Pirate layouts are never stored here: deal them with deal_pirates.py and paste them into your own sheet.
 """
-import sys
+import argparse
+import csv
 from openpyxl import Workbook
 from openpyxl.formatting.rule import FormulaRule
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.worksheet.datavalidation import DataValidation
 
-OUT = sys.argv[1] if len(sys.argv) > 1 else "pirate-hunt-sheet-template.xlsx"
-FLEETS = 3
+args = argparse.ArgumentParser(description="Build the Pirate Hunt Google Sheet template.")
+args.add_argument("out", nargs="?", default="pirate-hunt-sheet-template.xlsx")
+args.add_argument("log_rows", nargs="?", type=int, default=500, help="shots the Fire Log and Hunt Report have room for")
+args.add_argument("--fleets", type=int, default=4, help="fleets named when the sheet is made")
+args.add_argument("--tasks", help="CSV task list: Task, Category, Details, Shots, Limit, Icon")
+args = args.parse_args()
+OUT = args.out
+FLEET_SLOTS = 8         # most fleets the sheet can hold. The hunt uses every fleet named on the Fleets tab.
+FLEETS = FLEET_SLOTS    # every formula reaches all the slots
+NAMED = max(2, min(args.fleets, FLEET_SLOTS))   # slots that start with a name and a visible Pirates tab
 SHIPS = [("Pirate ship", 5), ("Charter ship", 4), ("Sloop", 3), ("Skiff", 3), ("Raft", 2)]
-LOG_ROWS = int(sys.argv[2]) if len(sys.argv) > 2 else 500   # shots the Fire Log and Hunt Report have room for
+LOG_ROWS = args.log_rows
 TASK_ROWS = 300         # tasks the Bounties tab has room for
 SHIP_TOP = 5            # first ship row on a Fleet tab
 SHIP_END = SHIP_TOP + len(SHIPS) - 1
@@ -54,6 +69,11 @@ TASKS = [
     ("Boss pet", "Milestones", "Any non-raid boss pet.", 3, 2, "Snakeling"),
     ("Master clue", "Milestones", "Complete a master clue scroll.", 1, 2, "Clue scroll (master)"),
 ]
+if args.tasks:
+    with open(args.tasks, newline="", encoding="utf-8-sig") as f:
+        TASKS = [(r["Task"].strip(), r["Category"].strip(), r["Details"].strip(), int(r["Shots"]), int(r["Limit"]), r["Icon"].strip())
+                 for r in csv.DictReader(f) if r.get("Task", "").strip()]
+AMMO = sum(t[3] * t[4] for t in TASKS)
 
 NAVY, SAND, GOLD = "1F3B57", "F4E7C5", "C8A24A"
 head_font = Font(bold=True, color="FFFFFF")
@@ -108,13 +128,15 @@ readme = [
     ("", ""),
     ("1. FLEETS", "head"),
     ("Fleets tab: type each fleet's name, its Admiral, and its crew (comma-separated). Ammo, shots fired and pirate ships sunk fill in automatically.", ""),
+    (f"The hunt uses every fleet named on the Fleets tab, up to {FLEET_SLOTS}. To add a fleet, type its name in the next empty row, then show its Pirates tab", ""),
+    ("   (View > Hidden sheets), deal its layout and give it a passphrase. To drop a fleet, clear its row before the event starts.", ""),
     ("", ""),
     ("2. TASK LIST (BOUNTIES)", "head"),
     ("Bounties tab: one row per task. To run a different event, paste in a different list.", ""),
     ("   Task: the name shown on the site.  Category: groups tasks on the Bounty Board (Raids, Bosses...).  Details: one line on what counts.", ""),
     ("   Shots: ammo paid each time the task is claimed.  Limit: how many times each fleet can claim it.", ""),
     ("   Icon: the OSRS Wiki image name without .png (for example Twisted bow). A full image URL also works.", ""),
-    ("The sample list pays exactly 100 shots per fleet. The total at the bottom of this tab (Shots x Limit) helps you balance a new list.", ""),
+    (f"This list offers {AMMO} shots per fleet if a fleet claims every bounty to its limit. The total at the bottom of this tab (Shots x Limit) updates as you edit.", ""),
     ("", ""),
     ("3. DEAL THE PIRATE LAYOUTS", "head"),
     ("Run: python sheet-template/deal_pirates.py   It prints a fresh random layout for each fleet. Every run is different and nothing is saved.", ""),
@@ -158,7 +180,8 @@ readme = [
     ("", ""),
     ("CHANGING THE SHIPS OR ADDING A FLEET", "head"),
     ("The site reads ship names, lengths and pictures from js/config.js. They must match the Pirates tabs and deal_pirates.py.", ""),
-    ("To change the ships or the number of fleets, edit SHIPS or FLEETS at the top of sheet-template/build_template.py and run it (needs: pip install openpyxl) to make a fresh template.", ""),
+    ("Fleets: see step 1. The sheet holds up to 8; for more, raise FLEET_SLOTS in sheet-template/build_template.py and add colours in js/config.js.", ""),
+    ("To change the ships, edit SHIPS at the top of sheet-template/build_template.py and run it (needs: pip install openpyxl) to make a fresh template.", ""),
 ]
 styles = {"title": Font(bold=True, size=14), "warn": Font(bold=True, color="7A1F1F"), "head": Font(bold=True, color=NAVY), "": Font()}
 for r, (text, style) in enumerate(readme, 1):
@@ -174,14 +197,14 @@ fleet_cols = [chr(ord("G") + i) for i in range(FLEETS)]   # fleet claim columns 
 log = lambda col: f"'Fire Log'!${col}$2:${col}${LOG_ROWS + 1}"
 for i in range(FLEETS):
     r = 2 + i
-    ws.cell(r, 1, f"Fleet {chr(65 + i)}")
+    ws.cell(r, 1, f"Fleet {chr(65 + i)}" if i < NAMED else None)   # an empty row is a free slot
     ws.cell(r, 2, "")
     ws.cell(r, 3, "")
     col = fleet_cols[i]
-    ws.cell(r, 4, f"=SUMPRODUCT(Bounties!$D$2:$D${TASK_ROWS},Bounties!{col}$2:{col}${TASK_ROWS})")
-    ws.cell(r, 5, f"=SUMPRODUCT(({log('C')}=A{r})*({log('F')}<>\"CHECK\")*({log('F')}<>\"\"))")
-    ws.cell(r, 6, f"=D{r}-E{r}")
-    ws.cell(r, 7, f"=SUMIFS({log('P')},{log('C')},A{r})")
+    ws.cell(r, 4, f'=IF(A{r}="","",SUMPRODUCT(Bounties!$D$2:$D${TASK_ROWS},Bounties!{col}$2:{col}${TASK_ROWS}))')
+    ws.cell(r, 5, f'=IF(A{r}="","",SUMPRODUCT(({log("C")}=A{r})*({log("F")}<>"CHECK")*({log("F")}<>"")))')
+    ws.cell(r, 6, f'=IF(A{r}="","",D{r}-E{r})')
+    ws.cell(r, 7, f'=IF(A{r}="","",SUMIFS({log("P")},{log("C")},A{r}))')
     for c in range(1, 8):
         ws.cell(r, c).border = box
         ws.cell(r, c).alignment = wrap
@@ -190,7 +213,7 @@ ws.freeze_panes = "A2"
 
 # ---------------------------------------------------------------- Bounties (published)
 ws = wb.create_sheet("Bounties")
-header(ws, 1, ["Task", "Category", "Details", "Shots", "Limit", "Icon"] + [f"=Fleets!A{2 + i}" for i in range(FLEETS)])
+header(ws, 1, ["Task", "Category", "Details", "Shots", "Limit", "Icon"] + [f'=IF(Fleets!A{2 + i}="","",Fleets!A{2 + i})' for i in range(FLEETS)])
 for r, task in enumerate(TASKS, 2):
     for c, value in enumerate(task, 1):
         ws.cell(r, c, value)
@@ -209,7 +232,7 @@ for f in range(1, FLEETS + 1):
     ws["A1"] = f"Pirates {f}: the pirate fleet that fleet {f} hunts. PRIVATE. Never publish this tab."
     ws["A1"].font = Font(bold=True, size=13, color="7A1F1F")
     ws["A2"] = "Hunted by:"
-    ws["B2"] = f"=Fleets!A{1 + f}"
+    ws["B2"] = f'=IF(Fleets!A{1 + f}="","(no fleet in this slot)",Fleets!A{1 + f})'
     ws["B2"].font = Font(bold=True)
     ws["A3"] = ("Paste a layout from deal_pirates.py into C5, or place ships by hand. Bow = the ship's first square. "
                 "Across runs to the right (B3, C3, D3...), Down runs downward (B3, B4, B5...).")
@@ -333,7 +356,7 @@ ws = wb.create_sheet("Admirals")
 header(ws, 1, ["Fleet", "Passphrase", "Notes"])
 for i in range(FLEETS):
     r = 2 + i
-    ws.cell(r, 1, f"=Fleets!A{r}")
+    ws.cell(r, 1, f'=IF(Fleets!A{r}="","",Fleets!A{r})')
     for c in range(1, 4):
         ws.cell(r, c).border = box
 ws.cell(FLEETS + 3, 1, "PRIVATE. Each Admiral types their fleet's passphrase on the website's Admiral's Deck to fire. "
@@ -348,6 +371,9 @@ for name in ("Fleets", "Bounties", "Hunt Report"):
     wb[name].sheet_properties.tabColor = "2E7D32"
 for name in ["Fire Log", "Admirals"] + [f"Pirates {i}" for i in range(1, FLEETS + 1)]:
     wb[name].sheet_properties.tabColor = "B71C1C"
+# Pirates tabs for empty fleet slots start hidden; show one when its fleet is added.
+for f in range(NAMED + 1, FLEETS + 1):
+    wb[f"Pirates {f}"].sheet_state = "hidden"
 
 wb.save(OUT)
-print("saved", OUT, "ammo per fleet:", sum(t[3] * t[4] for t in TASKS))
+print("saved", OUT, "|", NAMED, "fleets named,", FLEET_SLOTS, "slots |", len(TASKS), "bounties | ammo per fleet:", AMMO)

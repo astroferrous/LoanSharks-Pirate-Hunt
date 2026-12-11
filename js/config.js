@@ -27,7 +27,8 @@ const EVENT = {
   fireUrl: "",
 
   // Fleet colours, in the order the fleets appear on the sheet's Fleets tab.
-  colours: ["#e0533d", "#3fb4c9", "#e9c046", "#9b6fd6"],
+  // The sheet holds up to 8 fleets; the site shows every fleet named on its Fleets tab.
+  colours: ["#e0533d", "#3fb4c9", "#e9c046", "#9b6fd6", "#5fbf6a", "#e48bc0", "#f08a3c", "#c9c2b0"],
 
   // The pirate ships every fleet hunts. Names and lengths must match the sheet's Pirates tabs and deal_pirates.py.
   ships: [

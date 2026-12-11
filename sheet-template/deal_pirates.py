@@ -1,6 +1,6 @@
 """Deal a random pirate layout for every fleet, ready to paste into the event sheet.
 
-usage: python deal_pirates.py [fleets, default 3]
+usage: python deal_pirates.py [fleets, default 4]
 
 Each fleet gets its own layout, so no two fleets hunt the same pirates.
 Nothing is saved: the layouts only appear in this window. For each fleet,
@@ -69,7 +69,7 @@ def passphrase():
 
 
 def main():
-    fleets = int(sys.argv[1]) if len(sys.argv) > 1 else 3
+    fleets = int(sys.argv[1]) if len(sys.argv) > 1 else 4
     print("Pirate layouts: keep this window private and close it when you're done.\n")
     for f in range(1, fleets + 1):
         print(f"Pirates {f}  (paste into C5 on the 'Pirates {f}' tab)")
