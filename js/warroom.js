@@ -112,7 +112,7 @@ function board(fleet, latestSquare) {
     const r0 = Math.min(...cells.map(p => p.r)), r1 = Math.max(...cells.map(p => p.r));
     grid.append(h('span', {
       class: 'hull' + (r1 > r0 ? ' down' : ''), title: 'Pirate ' + wreck.ship + ' (sunk)',
-      style: { 'grid-area': `${r0 + 1} / ${c0 + 2} / ${r1 + 2} / ${c1 + 3}` },
+      style: { 'grid-area': `${r0 + 1} / ${c0 + 2} / ${r1 + 2} / ${c1 + 3}`, '--len': c1 - c0 + 1 },
     }));
   }
   return grid;

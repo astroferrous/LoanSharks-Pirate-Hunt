@@ -154,8 +154,10 @@ main { width: min(1500px, calc(100% - 24px)); margin: 0 auto 40px; }
 }
 @keyframes ping { 0% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.5); } }
 @media (prefers-reduced-motion: reduce) { .board .cell.latest::after { animation: none; } }
+/* Percentage margins resolve against the hull's own width, so an across hull divides by its length
+   (--len) to keep the same inset per square as a down hull. */
 .board .hull {
-  z-index: 2; margin: 9% 4%; border-radius: 45% 12% 12% 45% / 50% 18% 18% 50%; pointer-events: none;
+  z-index: 2; margin: calc(9% / var(--len, 1)) calc(4% / var(--len, 1)); border-radius: 45% 12% 12% 45% / 50% 18% 18% 50%; pointer-events: none;
   background: repeating-linear-gradient(90deg, #6b4a2b 0 9px, #5a3d22 9px 11px);
   border: 2px solid #2a1a0c; box-shadow: inset 0 0 0 2px rgba(255, 220, 160, .12), 0 0 8px rgba(255, 90, 40, .35);
   filter: saturate(.7) brightness(.8);
