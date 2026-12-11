@@ -9,6 +9,7 @@ Tabs
   Hunt Report    every shot with its result                   PUBLISH
   Fire Log       where the admin enters shots (does the maths)   PRIVATE
   Pirates 1..3   the secret pirate layout each fleet hunts       PRIVATE
+  Admirals       each fleet's passphrase for the Admiral's Deck   PRIVATE
 
 Pirate layouts are never stored here: deal them with deal_pirates.py and paste them into your own sheet.
 """
@@ -134,8 +135,19 @@ readme = [
     ("Put it online: publish the repo from GitHub Desktop (public), then on GitHub go to Settings > Pages > Deploy from a branch > main, / (root).", ""),
     ("GitHub Pages can take up to 10 minutes to show code changes (Ctrl+F5 forces a refresh). Sheet changes show within a minute.", ""),
     ("", ""),
+    ("6. LET ADMIRALS FIRE FROM THE WEBSITE (OPTIONAL)", "head"),
+    ("With this set up, each Admiral fires from the site's Admiral's Deck tab using their fleet's passphrase. You only approve bounties; shots log themselves.", ""),
+    ("Admirals tab: give every fleet its own passphrase. deal_pirates.py prints a fresh one for each fleet. Send each Admiral theirs privately.", ""),
+    ("Extensions > Apps Script: replace everything in Code.gs with sheet-template/fire-endpoint.gs from the website repo, then save.", ""),
+    ("Deploy > New deployment > Select type: Web app. Execute as: Me. Who has access: Anyone. Deploy, and allow access when Google asks.", ""),
+    ("Copy the Web app URL (it ends in /exec) into fireUrl in js/config.js.", ""),
+    ("The script is the only thing that reads the Pirates tabs. It writes each shot to the Fire Log, lets the sheet's formulas decide the result, and sends back only that fleet's own shots.", ""),
+    ("It refuses a shot the Check column would flag (no ammo, pirates already sunk, layout errors) and repeat shots at the same square.", ""),
+    ("To change an Admiral's passphrase, just edit it on the Admirals tab. If you edit the script, use Deploy > Manage deployments > Edit > New version to keep the same URL.", ""),
+    ("", ""),
     ("DURING THE EVENT", "head"),
     ("Claims: on the Bounties tab, add 1 in a fleet's column each time that fleet completes the task. A count over the Limit turns red.", ""),
+    ("Shots from the Admiral's Deck appear on the Fire Log by themselves. You can still log a shot by hand:", ""),
     ("Shots: on the Fire Log tab, fill one row per shot, in the order they're fired: Time, Fleet, Square (A1 to J10). The shot goes at that fleet's own pirates.", ""),
     ("   Check flags mistakes: no ammo, a pirate layout with errors, a fleet that has already sunk all its pirates, or a bad square.", ""),
     ("   A flagged row stays off the website until you fix it.", ""),
@@ -302,13 +314,25 @@ for r in range(2, LOG_ROWS + 2):
 widths(ws, {"A": 5, "B": 17, "C": 20, "D": 8, "E": 9, "F": 14, "G": 22})
 ws.freeze_panes = "A2"
 
-order = ["Read me", "Fleets", "Bounties", "Hunt Report", "Fire Log"] + [f"Pirates {i}" for i in range(1, FLEETS + 1)]
+# ---------------------------------------------------------------- Admirals (private)
+ws = wb.create_sheet("Admirals")
+header(ws, 1, ["Fleet", "Passphrase", "Notes"])
+for i in range(FLEETS):
+    r = 2 + i
+    ws.cell(r, 1, f"=Fleets!A{r}")
+    for c in range(1, 4):
+        ws.cell(r, c).border = box
+ws.cell(FLEETS + 3, 1, "PRIVATE. Each Admiral types their fleet's passphrase on the website's Admiral's Deck to fire. "
+        "Use a different passphrase per fleet (deal_pirates.py prints some), and send each one privately.").font = Font(italic=True, color="7A1F1F")
+widths(ws, {"A": 24, "B": 36, "C": 40})
+
+order = ["Read me", "Fleets", "Bounties", "Hunt Report", "Fire Log", "Admirals"] + [f"Pirates {i}" for i in range(1, FLEETS + 1)]
 wb._sheets = [wb[name] for name in order]
 
 # Tab colours: green = publish, red = private.
 for name in ("Fleets", "Bounties", "Hunt Report"):
     wb[name].sheet_properties.tabColor = "2E7D32"
-for name in ["Fire Log"] + [f"Pirates {i}" for i in range(1, FLEETS + 1)]:
+for name in ["Fire Log", "Admirals"] + [f"Pirates {i}" for i in range(1, FLEETS + 1)]:
     wb[name].sheet_properties.tabColor = "B71C1C"
 
 wb.save(OUT)

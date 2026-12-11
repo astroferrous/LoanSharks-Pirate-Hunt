@@ -105,16 +105,7 @@ function board(fleet, latestSquare) {
     }
   }
   // Sunk pirate ships are revealed as wrecked hulls under their hit markers.
-  for (const wreck of fleet.sunk) {
-    const cells = wreck.squares.map(sq => ({ c: sq.charCodeAt(0) - 65, r: +sq.slice(1) }));
-    if (!cells.length) continue;
-    const c0 = Math.min(...cells.map(p => p.c)), c1 = Math.max(...cells.map(p => p.c));
-    const r0 = Math.min(...cells.map(p => p.r)), r1 = Math.max(...cells.map(p => p.r));
-    grid.append(h('span', {
-      class: 'hull' + (r1 > r0 ? ' down' : ''), title: 'Pirate ' + wreck.ship + ' (sunk)',
-      style: { 'grid-area': `${r0 + 1} / ${c0 + 2} / ${r1 + 2} / ${c1 + 3}`, '--len': c1 - c0 + 1 },
-    }));
-  }
+  grid.append(...fleet.sunk.map(w => hull(w.ship, w.squares)).filter(Boolean));
   return grid;
 }
 

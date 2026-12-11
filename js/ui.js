@@ -2,7 +2,7 @@
 // Shared page pieces: the masthead, tabs, music, status line and small helpers.
 
 const $ = selector => document.querySelector(selector);
-// The four tabs. Each js/<view>.js file fills in VIEWS[view] with its title and render function.
+// The tabs. Each js/<view>.js file fills in VIEWS[view] with its title and render function.
 const VIEWS = {};
 const TABS = [
   ['chart-room', 'warroom', 'Chart Room', 'assets/images/ships-wheel.png'],
@@ -10,6 +10,8 @@ const TABS = [
   ['log', 'log', 'Hunt Log', 'assets/images/sailing-icon.png'],
   ['rules', 'rules', 'Hunter\'s Code', 'assets/images/pirate-hat.png'],
 ];
+// The Admiral's Deck (firing from the site) shows once fireUrl is set, and always on the sample hunt.
+if (EVENT.fireUrl || !LIVE) TABS.push(['deck', 'deck', 'Admiral\'s Deck', 'assets/images/hit.png']);
 function h(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(attrs)) {
@@ -19,7 +21,7 @@ function h(tag, attrs = {}, ...children) {
     else if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
     else node.setAttribute(key, value === true ? '' : value);
   }
-  for (const child of children.flat()) if (child != null && child !== false) node.append(child.nodeType ? child : String(child));
+  for (const child of children.flat(Infinity)) if (child != null && child !== false) node.append(child.nodeType ? child : String(child));
   return node;
 }
 // Replace a node's contents with any mix of nodes, text and (nested) lists; '' and null are skipped.
@@ -38,6 +40,17 @@ const fleetStyle = fleet => ({ '--fleet': fleet.colour });
 const fleetName = fleet => h('span', { class: 'fleet-name', style: fleetStyle(fleet) }, fleet.name);
 const resultIcon = shot =>
   shot.sunk ? 'assets/images/sink-hit.png' : shot.result === 'HIT' ? 'assets/images/hit.png' : 'assets/images/miss.png';
+// A sunk pirate ship drawn as a wrecked hull across its squares on a .board grid.
+function hull(ship, squares) {
+  const cells = squares.map(sq => ({ c: sq.charCodeAt(0) - 65, r: +sq.slice(1) }));
+  if (!cells.length) return null;
+  const c0 = Math.min(...cells.map(p => p.c)), c1 = Math.max(...cells.map(p => p.c));
+  const r0 = Math.min(...cells.map(p => p.r)), r1 = Math.max(...cells.map(p => p.r));
+  return h('span', {
+    class: 'hull' + (r1 > r0 ? ' down' : ''), title: 'Pirate ' + ship + ' (sunk)',
+    style: { 'grid-area': `${r0 + 1} / ${c0 + 2} / ${r1 + 2} / ${c1 + 3}`, '--len': c1 - c0 + 1 },
+  });
+}
 function resultText(shot) {
   if (shot.result === 'REPEAT') return h('span', { class: 'result-repeat' }, 'Repeat (wasted)');
   if (shot.result === 'MISS') return h('span', { class: 'result-miss' }, 'Miss');
@@ -56,6 +69,7 @@ function masthead() {
     music);
   const nav = h('nav', { class: 'event-tabs', 'aria-label': EVENT.name },
     TABS.map(([id, , label, icon]) => h('a', { href: '#' + id, 'data-tab': id }, img(icon), label)));
+  nav.style.setProperty('--tabs', TABS.length);
   document.body.prepend(header, nav);
   document.body.append(h('footer', {},
     'Game art by Jagex, images from the ', h('a', { href: 'https://oldschool.runescape.wiki/' }, 'Old School RuneScape Wiki'),

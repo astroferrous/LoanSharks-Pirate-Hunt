@@ -135,6 +135,10 @@ function demoRaw(scenario, seedOverride) {
   }
   // Leave the mid-hunt sample with some ammo in hand.
   if (scenario !== 'final') report.splice(Math.max(0, report.length - 18));
+  // Shots fired from the Admiral's Deck on the sample hunt (this page load only).
+  for (const [fleet, square, result, sunk, sunkSquares, time] of DEMO_FIRED) {
+    report.push([String(report.length + 1), time, fleet, square, result, sunk, sunkSquares]);
+  }
 
   return {
     fleets: [['Fleet', 'Admiral', 'Crew'], ...DEMO_FLEETS],
@@ -144,4 +148,44 @@ function demoRaw(scenario, seedOverride) {
     ],
     report: [['#', 'Time', 'Fleet', 'Square', 'Result', 'Sunk ship', 'Sunk squares'], ...report],
   };
+}
+
+// ---------------------------------------------------------------- Admiral's Deck on the sample hunt
+// Stands in for sheet-template/fire-endpoint.gs, with the same answers and the same rules.
+const DEMO_PASSPHRASES = ['kraken wake', 'port sarim', 'barracuda'];   // one per DEMO_FLEETS row
+const DEMO_FIRED = [];   // [fleet, square, result, sunk ship, sunk squares, time]
+
+async function demoDeck({ action, pass, square }) {
+  await new Promise(resolve => setTimeout(resolve, 300));   // feel like a round trip
+  const index = DEMO_PASSPHRASES.indexOf(String(pass || '').trim().toLowerCase().replace(/\s+/g, ' '));
+  if (index < 0) return { ok: false, signedOut: true, error: 'That passphrase doesn\'t match any fleet.' };
+  const scenario = new URLSearchParams(location.search).get('demo');
+  const read = () => {
+    const b = buildBattle(demoRaw(scenario)), fleet = b.fleets[index];
+    return {
+      fleet: fleet.name, admiral: fleet.admiral, earned: fleet.earned, fired: fleet.fired, ammo: fleet.ammo, finished: fleet.finished,
+      shots: b.shots.filter(s => s.fleet === fleet).map(s => ({
+        number: s.number, time: s.time, square: s.square, result: s.result, sunk: s.sunk, sunkSquares: s.sunkSquares.join(' ') })),
+    };
+  };
+  const before = read();
+  if (action === 'login') return { ok: true, ...before };
+  if (action !== 'fire') return { ok: false, error: 'Unknown action.' };
+  square = String(square || '').toUpperCase().replace(/\s+/g, '');
+  if (!/^[A-J](10|[1-9])$/.test(square)) return { ok: false, error: 'Pick a square from A1 to J10.' };
+  if (before.finished) return { ok: false, error: 'Your pirates are already sunk.', ...before };
+  if (before.ammo <= 0) return { ok: false, error: 'No ammo left. Earn more on the Bounty Board.', ...before };
+  if (before.shots.some(s => s.square === square)) return { ok: false, error: 'You\'ve already fired at ' + square + '.', ...before };
+
+  const ships = EVENT.ships.map((ship, s) => ({ name: ship.name, squares: demoSquares(DEMO_LAYOUTS[index][s], ship.length) }));
+  const ship = ships.find(x => x.squares.includes(square));
+  let result = 'MISS', sunk = '', sunkSquares = '';
+  if (ship) {
+    result = 'HIT';
+    const hit = new Set(before.shots.filter(s => s.result === 'HIT').map(s => s.square)).add(square);
+    if (ship.squares.every(sq => hit.has(sq))) { sunk = ship.name; sunkSquares = ship.squares.join(' '); }
+  }
+  const time = new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  DEMO_FIRED.push([before.fleet, square, result, sunk, sunkSquares, time]);
+  return { ok: true, shot: { square, result, sunk, sunkSquares }, ...read() };
 }

@@ -8,6 +8,7 @@ function render(battle, state) {
   const fleets = battle?.fleets || [];
   const cells = EVENT.ships.reduce((n, s) => n + s.length, 0);
   const d = EVENT.details;
+  const deck = TABS.some(tab => tab[0] === 'deck');   // Admirals fire from the site
   fill(main,
     h('div', { class: 'articles' },
       h('section', { class: 'panel' },
@@ -20,6 +21,8 @@ function render(battle, state) {
         h('h2', {}, img('assets/images/pirate-hat.png'), 'Admirals'),
         h('ul', {},
           h('li', {}, 'Each fleet has an ', h('b', {}, 'Admiral'), ' who leads the crew and gives the firing orders.'),
+          deck ? h('li', {}, 'The host sends each Admiral a secret passphrase for the ', h('a', { href: '#deck' }, 'Admiral\'s Deck'),
+            ', where they fire their fleet\'s shots. Keep it within your fleet.') : '',
           h('li', {}, 'The host deals the pirate layouts before the hunt. Once the first shot is fired, they never change.'),
           h('li', {}, 'Pirate ships run in a straight line across or down, stay on the chart, and never overlap. They may touch.'))),
       h('section', { class: 'panel wide' },
@@ -40,12 +43,16 @@ function render(battle, state) {
       h('section', { class: 'panel' },
         h('h2', {}, img('assets/images/hit.png', '', 'pixel'), 'Firing'),
         h('ul', {},
-          h('li', {}, d.orders),
+          h('li', {}, deck
+            ? ['Admirals fire from the ', h('a', { href: '#deck' }, 'Admiral\'s Deck'), ': sign in with your fleet\'s passphrase, pick a square and fire. Hit or miss comes back straight away.']
+            : d.orders),
+          deck ? h('li', {}, 'New ammo reaches the Deck as soon as the host approves your bounty.') : '',
           h('li', {}, 'Each shot names a square on your own pirate chart, from A1 to J10.'),
           h('li', {}, h('b', {}, 'Hit'), ' or ', h('b', {}, 'miss'), ' is announced for every shot, and every fleet\'s pirate chart on the ',
             h('a', { href: '#chart-room' }, 'Chart Room'), ' is public. The layouts all differ, so another fleet\'s chart tells you nothing about yours.'),
           h('li', {}, 'When a pirate ship sinks, its name and position are revealed.'),
-          h('li', {}, 'Firing at a square you\'ve already shot is a ', h('b', {}, 'repeat'), ': the ammo is spent and nothing happens.'))),
+          deck ? h('li', {}, 'The Deck won\'t let you fire at a square twice, and a shot can\'t be taken back.')
+            : h('li', {}, 'Firing at a square you\'ve already shot is a ', h('b', {}, 'repeat'), ': the ammo is spent and nothing happens.'))),
       h('section', { class: 'panel' },
         h('h2', {}, img('assets/images/wreck.png'), 'Winning'),
         h('ul', {},
