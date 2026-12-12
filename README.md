@@ -7,7 +7,8 @@ A battleship bingo event for the LoanSharks OSRS clan. Fleets complete bounties 
 | **Chart Room** | The standings, each fleet's pirate chart (its hits and misses), its ammo and the latest volleys |
 | **Bounty Board** | The bounties, the ammo each one pays, and every fleet's claims |
 | **Hunt Log** | Every shot fired, filterable by fleet |
-| **Hunter's Code** | The rules, the ships and the fleets |
+| **Hunter's Code** | The rules and the ships |
+| **Fleets** | Who is on each fleet: its Admiral and crew |
 | **Admiral's Deck** | Where each Admiral signs in with their fleet's passphrase and fires |
 
 Event hosts: the setup guide is on the **Read me** tab of the event sheet (`sheet-template/pirate-hunt-sheet-template.xlsx`). Deal the pirate layouts with `python sheet-template/deal_pirates.py`: it prints a fresh random layout for each fleet to paste into the sheet and saves nothing, so no layout ever lands in this public repo.

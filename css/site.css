@@ -289,6 +289,10 @@ table.log td img { width: 20px; height: 20px; vertical-align: -4px; margin-right
 .crews section { border-top: 4px solid var(--fleet); background: rgba(0, 0, 0, .2); padding: 8px 10px; }
 .crews h3 { color: var(--fleet); font-size: 22px; }
 .crews p { margin: 4px 0 0; font-size: 17px; color: var(--muted); }
+.crews .admiral b { color: var(--text); }
+.crew-list { margin: 6px 0 0; padding-left: 26px; font-size: 18px; columns: 2; column-gap: 16px; }
+.crew-list li { break-inside: avoid; }
+.crews .crew-count { font-size: 15px; }
 
 /* ------------------------------------------------------------ admiral's deck */
 .deck-gate { max-width: 560px; margin: 10px auto; text-align: center; }

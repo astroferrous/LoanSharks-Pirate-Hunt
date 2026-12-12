@@ -7,6 +7,7 @@ const VIEWS = {};
 // The Admiral's Deck (firing from the site) shows once fireUrl is set, and always on the sample hunt.
 const TABS = [
   ['rules', 'rules', 'Hunter\'s Code', 'assets/images/pirate-hat.png'],
+  ['fleets', 'fleets', 'Fleets', 'assets/images/jolly-roger.png'],
   ['bounties', 'bounties', 'Bounty Board', 'assets/images/cannonball.png'],
   ['chart-room', 'warroom', 'Chart Room', 'assets/images/ships-wheel.png'],
   (EVENT.fireUrl || !LIVE) && ['deck', 'deck', 'Admiral\'s Deck', 'assets/images/hit.png'],

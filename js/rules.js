@@ -1,5 +1,5 @@
 'use strict';
-// Hunter's Code: the rules, the fleet roster and the event details from js/config.js.
+// Hunter's Code: the rules and the event details from js/config.js.
 
 VIEWS.rules = (() => {
 
@@ -66,13 +66,7 @@ function render(battle, state) {
         h('dl', { class: 'facts' },
           h('dt', {}, 'Dates'), h('dd', {}, d.dates),
           h('dt', {}, 'Buy-in'), h('dd', {}, d.buyIn),
-          h('dt', {}, 'Prizes'), h('dd', {}, d.prizes))),
-      fleets.length ? h('section', { class: 'panel wide' },
-        h('h2', {}, img('assets/images/sailing-icon.png'), 'The fleets'),
-        h('div', { class: 'crews' }, fleets.map(f => h('section', { style: fleetStyle(f) },
-          h('h3', {}, f.name),
-          h('p', {}, h('b', {}, 'Admiral: '), f.admiral || 'TBD'),
-          h('p', {}, h('b', {}, 'Crew: '), f.crew.join(', ') || 'TBD'))))) : ''),
+          h('dt', {}, 'Prizes'), h('dd', {}, d.prizes)))),
     status,
   );
 }
