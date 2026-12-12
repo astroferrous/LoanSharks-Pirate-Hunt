@@ -130,6 +130,10 @@ main { flex: 1 0 auto; }
 .fleets { display: grid; grid-template-columns: repeat(var(--count, 3), minmax(0, 1fr)); gap: 16px; align-items: start; }
 @media (max-width: 1180px) { .fleets { grid-template-columns: minmax(0, 560px); justify-content: center; } }
 .fleet { border-top: 5px solid var(--fleet); }
+/* Line the cards up: each card's header, chart title, chart and ships share a row with the other cards,
+   so a long fleet name that wraps doesn't push its chart below the others. */
+.fleets > .fleet { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 0; align-content: start; }
+.fleets > .fleet > header { align-self: start; }
 .fleet header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
 .fleet h2 { font-size: 28px; color: var(--fleet); text-shadow: 1px 1px 0 #000; }
 .fleet .admiral { color: var(--muted); font-size: 17px; margin-top: 4px; }
