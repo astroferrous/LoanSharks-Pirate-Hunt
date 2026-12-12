@@ -42,6 +42,7 @@ function reply(body) {
 }
 
 function handle(request) {
+  if (request.bot && typeof botRequest === 'function') return botRequest(SpreadsheetApp.getActive(), request);   // the Discord submissions bot
   const book = SpreadsheetApp.getActive();
   const fleet = fleetFor(book, request.pass);
   if (!fleet) {
