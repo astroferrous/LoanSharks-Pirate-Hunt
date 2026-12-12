@@ -4,7 +4,7 @@
  * Lets each fleet's Admiral fire from the website with their fleet's passphrase.
  * It runs inside your private event sheet, so the pirate layouts never leave it:
  * a shot is written to the Fire Log, the sheet's own formulas decide the result,
- * and only that fleet's shots (hit, miss and its heat, sunk ships) are sent back.
+ * and only that fleet's shots (hit, miss, sunk ships) are sent back.
  *
  * Setup (see the Read me tab for the full steps):
  *   1. In the event sheet: Extensions > Apps Script. Replace everything in Code.gs with this file. Save.
@@ -18,7 +18,6 @@
 const TABS = { fleets: 'Fleets', log: 'Fire Log', admirals: 'Admirals' };
 const SHIP_COUNT = 5;   // pirate ships per fleet: must match the Pirates tabs
 const RESULTS = ['HIT', 'MISS', 'REPEAT'];
-const HEAT_COL = 17;    // Fire Log column Q: HOT, WARM or COLD on a miss
 
 function doGet() {
   return reply({ ok: true, service: 'pirate-hunt' });
@@ -93,14 +92,13 @@ function fire(book, fleet, square) {
     log.getRange(row, 2, 1, 3).setValues([[new Date(), fleet, square]]);
     SpreadsheetApp.flush();
     const [check, result, sunk, sunkSquares] = log.getRange(row, 5, 1, 4).getDisplayValues()[0];
-    const heat = log.getRange(row, HEAT_COL).getDisplayValue();
     if (check !== 'OK' || RESULTS.indexOf(result) < 0) {
       log.getRange(row, 2, 1, 3).clearContent();   // the sheet refused it: take it back out
       SpreadsheetApp.flush();
       return Object.assign({ ok: false, error: 'The sheet refused that shot: ' + (check || 'unknown problem') + '.' }, state(book, fleet));
     }
     const after = state(book, fleet);
-    return Object.assign({ ok: true, shot: { square: square, result: result, heat: heat, sunk: sunk, sunkSquares: sunkSquares } }, after);
+    return Object.assign({ ok: true, shot: { square: square, result: result, sunk: sunk, sunkSquares: sunkSquares } }, after);
   } finally {
     lock.releaseLock();
   }
@@ -112,11 +110,11 @@ function state(book, fleet) {
   const row = fleets.find(r => String(r[0]).trim() === fleet);
   if (!row) throw Error('Fleet ' + fleet + ' is not on the Fleets tab.');
   const log = book.getSheetByName(TABS.log);
-  const rows = log.getRange(2, 1, log.getMaxRows() - 1, HEAT_COL).getDisplayValues();
+  const rows = log.getRange(2, 1, log.getMaxRows() - 1, 11).getDisplayValues();
   const shots = [];
   for (const r of rows) {
     if (String(r[2]).trim() !== fleet || RESULTS.indexOf(r[5]) < 0) continue;
-    shots.push({ number: Number(r[0]) || shots.length + 1, time: r[1], square: r[10], result: r[5], heat: r[HEAT_COL - 1], sunk: r[6], sunkSquares: r[7] });
+    shots.push({ number: Number(r[0]) || shots.length + 1, time: r[1], square: r[10], result: r[5], sunk: r[6], sunkSquares: r[7] });
   }
   const sunk = shots.filter(s => s.sunk).length;
   return {

@@ -25,8 +25,7 @@ function render(battle, state) {
       h('span', {}, img('assets/images/hit.png', '', 'icon'), ' ', h('b', {}, hits), ' hits')),
     standings(battle),
     h('div', { class: 'legend' },
-      h('span', {}, img('assets/images/miss.png'), ' Miss: ',
-        ['hot', 'warm', 'cold'].map((k, i) => [i ? ', ' : '', h('i', { class: 'heat-key ' + k }), ' ', HEATS[k.toUpperCase()].word])),
+      h('span', {}, img('assets/images/miss.png'), ' Miss'),
       h('span', {}, img('assets/images/hit.png'), ' Hit'),
       h('span', {}, h('i', { class: 'hull-key' }), ' Sunk pirate ship'),
       h('span', {}, 'Each fleet hunts its own pirates, hidden in a different layout. Unhit ships stay hidden.')),
@@ -99,8 +98,8 @@ function board(fleet, latestSquare) {
     for (let c = 0; c < size; c++) {
       const square = String.fromCharCode(65 + c) + r;
       const shot = fleet.chart.get(square);
-      const cls = ['cell', shot ? shotClass(shot) : '', square === latestSquare ? 'latest' : ''].join(' ').trim();
-      const label = shot ? `${square}: ${shotWords(shot)} (shot ${shot.number})` : square;
+      const cls = ['cell', shot ? (shot.result === 'HIT' ? 'hit' : 'miss') : '', square === latestSquare ? 'latest' : ''].join(' ').trim();
+      const label = shot ? `${square}: ${shot.result === 'HIT' ? 'hit' : 'miss'} (shot ${shot.number})` : square;
       grid.append(h('span', { class: cls, role: 'gridcell', title: label, 'aria-label': label, style: { 'grid-area': `${r + 1} / ${c + 2}` } },
         shot ? img(shot.result === 'HIT' ? 'assets/images/hit.png' : 'assets/images/miss.png', '', 'pixel') : ''));
     }

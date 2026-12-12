@@ -151,13 +151,6 @@ main { width: min(1500px, calc(100% - 24px)); margin: 0 auto 40px; }
 }
 .board .cell img { width: 62%; height: 62%; object-fit: contain; z-index: 3; position: relative; filter: drop-shadow(0 1px 0 rgba(0,0,0,.6)); }
 .board .cell.miss img { width: 46%; height: 46%; opacity: .8; }
-/* Heat on a miss: how close the nearest pirate ship still afloat was. */
-.board .cell.heat-hot { background: linear-gradient(135deg, #b4512f, #7c2f1b); }
-.board .cell.heat-warm { background: linear-gradient(135deg, #b08a33, #7a5d1d); }
-.board .cell.heat-cold { background: linear-gradient(135deg, #a9cfe2, #7aa8c2); }
-.heat.hot { color: #ff8a5c; } .heat.warm { color: #f0c65a; } .heat.cold { color: #8fc9f0; }
-.heat-key { display: inline-block; width: 14px; height: 14px; vertical-align: -2px; border: 1px solid #0b0906; }
-.heat-key.hot { background: #a3472a; } .heat-key.warm { background: #a17e2d; } .heat-key.cold { background: #93bdd4; }
 .board .cell.latest::after {
   content: ""; position: absolute; inset: 2px; border: 2px solid #fff6c9; z-index: 4; animation: ping 1.6s ease-out infinite;
 }
@@ -336,8 +329,6 @@ button.link { font: inherit; color: var(--gold); background: none; border: 0; pa
 .deck-message.hit { color: #ff8a70; border-color: var(--hit); }
 .deck-message.sunk { color: var(--gold); border-color: var(--gold); }
 .deck-message.miss { color: var(--miss); border-color: var(--miss); }
-.deck-message.heat-hot { color: #ff8a5c; border-color: #ff8a5c; }
-.deck-message.heat-warm { color: #f0c65a; border-color: #f0c65a; }
 .deck-board button.cell { border: 0; padding: 0; margin: 0; font: inherit; cursor: crosshair; }
 .deck-board button.cell:disabled { cursor: default; }
 .deck-board button.cell:hover:not(:disabled) { background: linear-gradient(135deg, #3d7fae, #2b6894); }

@@ -60,16 +60,6 @@ function demoSquares([bow, heading], length) {
     heading === 'Across' ? String.fromCharCode(65 + col + k) + row : bow[0] + (row + k));
 }
 
-// Same rule as the sheet's Heat column: squares to the nearest square of a ship still afloat, diagonals counting as 1.
-function demoHeat(square, ships) {
-  const c = square.charCodeAt(0), r = +square.slice(1);
-  let best = 99;
-  for (const ship of ships) if (!ship.sunk) for (const sq of ship.squares) {
-    best = Math.min(best, Math.max(Math.abs(sq.charCodeAt(0) - c), Math.abs(+sq.slice(1) - r)));
-  }
-  return best <= 1 ? 'HOT' : best === 2 ? 'WARM' : 'COLD';
-}
-
 function demoRaw(scenario, seedOverride) {
   const claims = DEMO_CLAIMS[scenario === 'final' ? 'final' : 'mid'];
   const size = EVENT.gridSize;
@@ -87,7 +77,7 @@ function demoRaw(scenario, seedOverride) {
       owner.set(sq, ship);
     }
     const ammo = DEMO_TASKS.reduce((sum, task, t) => sum + task[3] * claims[i][t], 0);
-    return { name: row[0], ships, owner, ammo, sunk: 0, taken: new Set() };
+    return { name: row[0], owner, ammo, sunk: 0, taken: new Set() };
   });
 
   // Fleets take turns firing at their own pirates until they run dry or sink them all.
@@ -126,7 +116,7 @@ function demoRaw(scenario, seedOverride) {
       fleet.ammo--;
       minute += 7 + Math.floor(random() * 50);
       const ship = fleet.owner.get(square);
-      let result = 'MISS', sunk = '', sunkSquares = '', heat = '';
+      let result = 'MISS', sunk = '', sunkSquares = '';
       if (ship) {
         result = 'HIT';
         ship.hits++;
@@ -135,12 +125,10 @@ function demoRaw(scenario, seedOverride) {
           sunkSquares = ship.squares.join(' ');
           fleet.sunk++;
         }
-      } else {
-        heat = demoHeat(square, fleet.ships.map(s => ({ squares: s.squares, sunk: s.hits === s.squares.length })));
       }
       const when = new Date(Date.UTC(2026, 0, 3, 18, 0) + minute * 60000);
       const time = when.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'UTC' });
-      report.push([String(report.length + 1), time, fleet.name, square, result, sunk, sunkSquares, heat]);
+      report.push([String(report.length + 1), time, fleet.name, square, result, sunk, sunkSquares]);
       firing = true;
     }
     if (scenario !== 'final' && report.length > 120) break;
@@ -148,8 +136,8 @@ function demoRaw(scenario, seedOverride) {
   // Leave the mid-hunt sample with some ammo in hand.
   if (scenario !== 'final') report.splice(Math.max(0, report.length - 18));
   // Shots fired from the Admiral's Deck on the sample hunt (this page load only).
-  for (const [fleet, square, result, sunk, sunkSquares, time, heat] of DEMO_FIRED) {
-    report.push([String(report.length + 1), time, fleet, square, result, sunk, sunkSquares, heat]);
+  for (const [fleet, square, result, sunk, sunkSquares, time] of DEMO_FIRED) {
+    report.push([String(report.length + 1), time, fleet, square, result, sunk, sunkSquares]);
   }
 
   return {
@@ -158,14 +146,14 @@ function demoRaw(scenario, seedOverride) {
       ['Task', 'Category', 'Details', 'Shots', 'Limit', 'Icon', ...DEMO_FLEETS.map(f => f[0])],
       ...DEMO_TASKS.map((task, t) => [...task.map(String), ...claims.map(c => String(c[t]))]),
     ],
-    report: [['#', 'Time', 'Fleet', 'Square', 'Result', 'Sunk ship', 'Sunk squares', 'Heat'], ...report],
+    report: [['#', 'Time', 'Fleet', 'Square', 'Result', 'Sunk ship', 'Sunk squares'], ...report],
   };
 }
 
 // ---------------------------------------------------------------- Admiral's Deck on the sample hunt
 // Stands in for sheet-template/fire-endpoint.gs, with the same answers and the same rules.
 const DEMO_PASSPHRASES = ['kraken wake', 'port sarim', 'barracuda'];   // one per DEMO_FLEETS row
-const DEMO_FIRED = [];   // [fleet, square, result, sunk ship, sunk squares, time, heat]
+const DEMO_FIRED = [];   // [fleet, square, result, sunk ship, sunk squares, time]
 
 async function demoDeck({ action, pass, square }) {
   await new Promise(resolve => setTimeout(resolve, 300));   // feel like a round trip
@@ -177,7 +165,7 @@ async function demoDeck({ action, pass, square }) {
     return {
       fleet: fleet.name, admiral: fleet.admiral, earned: fleet.earned, fired: fleet.fired, ammo: fleet.ammo, finished: fleet.finished,
       shots: b.shots.filter(s => s.fleet === fleet).map(s => ({
-        number: s.number, time: s.time, square: s.square, result: s.result, heat: s.heat, sunk: s.sunk, sunkSquares: s.sunkSquares.join(' ') })),
+        number: s.number, time: s.time, square: s.square, result: s.result, sunk: s.sunk, sunkSquares: s.sunkSquares.join(' ') })),
     };
   };
   const before = read();
@@ -191,16 +179,13 @@ async function demoDeck({ action, pass, square }) {
 
   const ships = EVENT.ships.map((ship, s) => ({ name: ship.name, squares: demoSquares(DEMO_LAYOUTS[index][s], ship.length) }));
   const ship = ships.find(x => x.squares.includes(square));
-  let result = 'MISS', sunk = '', sunkSquares = '', heat = '';
+  let result = 'MISS', sunk = '', sunkSquares = '';
   if (ship) {
     result = 'HIT';
     const hit = new Set(before.shots.filter(s => s.result === 'HIT').map(s => s.square)).add(square);
     if (ship.squares.every(sq => hit.has(sq))) { sunk = ship.name; sunkSquares = ship.squares.join(' '); }
-  } else {
-    const gone = new Set(before.shots.map(s => s.sunk).filter(Boolean));
-    heat = demoHeat(square, ships.map(s => ({ squares: s.squares, sunk: gone.has(s.name) })));
   }
   const time = new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-  DEMO_FIRED.push([before.fleet, square, result, sunk, sunkSquares, time, heat]);
-  return { ok: true, shot: { square, result, heat, sunk, sunkSquares }, ...read() };
+  DEMO_FIRED.push([before.fleet, square, result, sunk, sunkSquares, time]);
+  return { ok: true, shot: { square, result, sunk, sunkSquares }, ...read() };
 }
