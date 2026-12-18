@@ -102,7 +102,9 @@ function fire(book, fleet, square) {
     if (check !== 'OK' || RESULTS.indexOf(result) < 0) {
       log.getRange(row, 2, 1, 3).clearContent();   // the sheet refused it: take it back out
       SpreadsheetApp.flush();
-      return Object.assign({ ok: false, error: 'The sheet refused that shot: ' + (check || 'unknown problem') + '.' }, state(book, fleet));
+      const problem = check && check !== 'OK' ? check
+        : 'a formula on the Fire Log tab shows an error. Ask the host to fix the Fire Log formulas';
+      return Object.assign({ ok: false, error: 'The sheet refused that shot: ' + problem + '.' }, state(book, fleet));
     }
     const after = state(book, fleet);
     return Object.assign({ ok: true, shot: { square: square, result: result, sunk: sunk, sunkSquares: sunkSquares } }, after);
