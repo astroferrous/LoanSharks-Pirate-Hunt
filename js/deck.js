@@ -16,15 +16,29 @@ let message = null;     // { kind: 'error' | 'hit' | 'miss' | 'sunk' | 'info', t
 let colours = new Map();
 let started = false;
 
+// The sheet's script sends cells as displayed, so a broken formula can arrive as #VALUE! or #N/A.
+// Blank those out, so a hit is never reported as sinking a ship called "#VALUE!".
+function clean(answer) {
+  if (!answer || typeof answer !== 'object') return answer;
+  const shot = s => s && { ...s, result: sheetValue(s.result).toUpperCase(), sunk: sheetValue(s.sunk), sunkSquares: sheetValue(s.sunkSquares) };
+  if (answer.shot) answer.shot = shot(answer.shot);
+  if (Array.isArray(answer.shots)) {
+    answer.shots = answer.shots.map(shot);
+    const ships = new Set(answer.shots.filter(s => s.sunk).map(s => s.sunk.toLowerCase()));
+    answer.finished = ships.size >= EVENT.ships.length;
+  }
+  return answer;
+}
+
 async function call(request) {
-  if (!EVENT.fireUrl) return demoDeck(request);
+  if (!EVENT.fireUrl) return clean(await demoDeck(request));
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 30000);
   try {
     // A plain-text body keeps this a "simple" request, which Apps Script answers without a CORS preflight.
     const response = await fetch(EVENT.fireUrl, { method: 'POST', body: JSON.stringify(request), signal: controller.signal });
     if (!response.ok) throw Error('The sheet returned HTTP ' + response.status + '.');
-    return await response.json();
+    return clean(await response.json());
   } catch (error) {
     throw Error(error.name === 'AbortError' ? 'The sheet took too long to answer.' : (error.message || String(error)));
   } finally {

@@ -104,8 +104,18 @@ def square_ok(ref):
 
 
 def per_fleet(template):
-    """CHOOSE(fleet, 'Pirates 1'!X, 'Pirates 2'!X, ...) so formulas reach that fleet's pirate layout."""
+    """CHOOSE(fleet, 'Pirates 1'!X, 'Pirates 2'!X, ...) so formulas reach that fleet's pirate layout.
+    Google Sheets only lets CHOOSE return a whole range inside an array function such as SUMPRODUCT.
+    Anywhere else, pick single cells with per_fleet_cell instead."""
     return ",".join(f"'Pirates {i}'!{template}" for i in range(1, FLEETS + 1))
+
+
+def per_fleet_cell(fleet, template, *where):
+    """CHOOSE(fleet, INDEX('Pirates 1'!X, where), ...): one cell from that fleet's Pirates tab.
+    CHOOSE picks between single values, which works the same in Google Sheets and Excel.
+    (INDEX(CHOOSE(fleet, ranges...), row) gives #VALUE! in Google Sheets.)"""
+    at = ",".join(where)
+    return f"CHOOSE({fleet}," + ",".join(f"INDEX('Pirates {i}'!{template},{at})" for i in range(1, FLEETS + 1)) + ")"
 
 
 wb = Workbook()
@@ -285,8 +295,9 @@ header(ws, 1, labels)
 for c in range(9, len(labels) + 1):
     ws.cell(1, c).fill = PatternFill("solid", fgColor="667788")
 layouts = per_fleet(f"$E${SHIP_TOP}:$I${SHIP_END}")
-names = per_fleet(f"$A${SHIP_TOP}:$A${SHIP_END}")
-lengths = per_fleet(f"$B${SHIP_TOP}:$B${SHIP_END}")
+ship_names = f"$A${SHIP_TOP}:$A${SHIP_END}"
+ship_lengths = f"$B${SHIP_TOP}:$B${SHIP_END}"
+ship_squares = f"$E${SHIP_TOP}:$I${SHIP_END}"
 rows_const = "{" + ";".join(str(i + 1) for i in range(len(SHIPS))) + "}"
 fleet_names = f"Fleets!$A$2:$A${1 + FLEETS}"
 # Each Pirates tab's status cell: shots only resolve against a valid layout.
@@ -300,13 +311,13 @@ for r in range(2, LOG_ROWS + 2):
         # Earlier shots by this fleet at this square (rows still marked CHECK don't count), plus this one.
         "N": f'=IF(K{r}="",0,SUMPRODUCT((C$1:C{r - 1}=C{r})*(K$1:K{r - 1}=K{r})*(F$1:F{r - 1}<>"CHECK"))+1)',
         "J": f'=IF(OR(L{r}=0,NOT(M{r})),0,SUMPRODUCT((CHOOSE(L{r},{layouts})=K{r})*{rows_const}))',
-        "I": f'=IF(J{r}=0,"",INDEX(CHOOSE(L{r},{names}),J{r}))',
-        "O": f'=IF(J{r}=0,0,INDEX(CHOOSE(L{r},{lengths}),J{r}))',
+        "I": f'=IF(J{r}=0,"",{per_fleet_cell(f"L{r}", ship_names, f"J{r}")})',
+        "O": f'=IF(J{r}=0,0,{per_fleet_cell(f"L{r}", ship_lengths, f"J{r}")})',
         # Anything Check flags stays CHECK (and off the Hunt Report) until the row is fixed.
         "F": f'=IF(D{r}="","",IF(E{r}<>"OK","CHECK",IF(N{r}>1,"REPEAT",IF(J{r}>0,"HIT","MISS"))))',
         "G": f'=IF(F{r}<>"HIT","",IF(COUNTIFS(C$2:C{r},C{r},I$2:I{r},I{r},F$2:F{r},"HIT")=O{r},I{r},""))',
         "P": f'=IF(G{r}="",0,1)',
-        "H": (f'=IF(G{r}="","",TRIM(' + '&" "&'.join(f"INDEX(CHOOSE(L{r},{layouts}),J{r},{k})" for k in range(1, 6)) + '))'),
+        "H": (f'=IF(G{r}="","",TRIM(' + '&" "&'.join(per_fleet_cell(f"L{r}", ship_squares, f"J{r}", str(k)) for k in range(1, 6)) + '))'),
         "E": (f'=IF(D{r}="","",IF(C{r}="","Pick the fleet",IF(L{r}=0,"Pick the fleet",'
               f'IF(CHOOSE(L{r},{ready})<>"Pirates ready","This fleet\'s pirate layout has errors",'
               f'IF(NOT(M{r}),"Square must be A1 to J10",'

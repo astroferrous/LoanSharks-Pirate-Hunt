@@ -6,6 +6,10 @@ const LIVE = Object.values(EVENT.sheets).every(Boolean);
 const CACHE_KEY = 'pirate-hunt-v1:' + Object.values(EVENT.sheets).join('|');
 const norm = value => String(value ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const RESULTS = new Set(['HIT', 'MISS', 'REPEAT']);
+// A formula that breaks shows an error such as #VALUE!, #N/A or #REF! instead of its value.
+// Those are never real data, so every cell read from the sheet treats them as blank.
+const SHEET_ERROR = /^#(NULL!|DIV\/0!|VALUE!|REF!|NAME\?|NUM!|N\/A|ERROR!|SPILL!|CALC!|GETTING_DATA)/i;
+const sheetValue = value => { const text = String(value ?? '').trim(); return SHEET_ERROR.test(text) ? '' : text; };
 
 // ---------------------------------------------------------------- fetching
 // Every tab is read as CSV: Google's "Web page" (pubhtml) links now draw their table with
@@ -33,13 +37,13 @@ function csvRows(text) {
       else if (ch === '"') quoted = false;
       else cell += ch;
     } else if (ch === '"') quoted = true;
-    else if (ch === ',') { row.push(cell.trim()); cell = ''; }
+    else if (ch === ',') { row.push(sheetValue(cell)); cell = ''; }
     else if (ch === '\n' || ch === '\r') {
       if (ch === '\r' && text[i + 1] === '\n') i++;
-      row.push(cell.trim()); rows.push(row); row = []; cell = '';
+      row.push(sheetValue(cell)); rows.push(row); row = []; cell = '';
     } else cell += ch;
   }
-  if (cell || row.length) { row.push(cell.trim()); rows.push(row); }
+  if (cell || row.length) { row.push(sheetValue(cell)); rows.push(row); }
   return rows;
 }
 async function fetchTab(link) {

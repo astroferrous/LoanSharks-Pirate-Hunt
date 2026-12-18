@@ -18,6 +18,12 @@
 const TABS = { fleets: 'Fleets', log: 'Fire Log', admirals: 'Admirals' };
 const SHIP_COUNT = 5;   // pirate ships per fleet: must match the Pirates tabs
 const RESULTS = ['HIT', 'MISS', 'REPEAT'];
+// A broken formula displays an error such as #VALUE!, #N/A or #REF!. Never pass one on as a ship name.
+const SHEET_ERROR = /^#(NULL!|DIV\/0!|VALUE!|REF!|NAME\?|NUM!|N\/A|ERROR!|SPILL!|CALC!)/i;
+function cell(value) {
+  const text = String(value == null ? '' : value).trim();
+  return SHEET_ERROR.test(text) ? '' : text;
+}
 
 function doGet() {
   return reply({ ok: true, service: 'pirate-hunt' });
@@ -92,7 +98,7 @@ function fire(book, fleet, square) {
 
     log.getRange(row, 2, 1, 3).setValues([[new Date(), fleet, square]]);
     SpreadsheetApp.flush();
-    const [check, result, sunk, sunkSquares] = log.getRange(row, 5, 1, 4).getDisplayValues()[0];
+    const [check, result, sunk, sunkSquares] = log.getRange(row, 5, 1, 4).getDisplayValues()[0].map(cell);
     if (check !== 'OK' || RESULTS.indexOf(result) < 0) {
       log.getRange(row, 2, 1, 3).clearContent();   // the sheet refused it: take it back out
       SpreadsheetApp.flush();
@@ -115,7 +121,7 @@ function state(book, fleet) {
   const shots = [];
   for (const r of rows) {
     if (String(r[2]).trim() !== fleet || RESULTS.indexOf(r[5]) < 0) continue;
-    shots.push({ number: Number(r[0]) || shots.length + 1, time: r[1], square: r[10], result: r[5], sunk: r[6], sunkSquares: r[7] });
+    shots.push({ number: Number(r[0]) || shots.length + 1, time: r[1], square: r[10], result: r[5], sunk: cell(r[6]), sunkSquares: cell(r[7]) });
   }
   const sunk = shots.filter(s => s.sunk).length;
   return {
